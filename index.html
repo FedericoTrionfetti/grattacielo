@@ -18,9 +18,14 @@
   #tip { position: fixed; pointer-events: none; background: #0b1a2e; color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; display: none; z-index: 3; }
   #info { position: fixed; right: 12px; bottom: 12px; max-width: 330px; font-size: 11px; line-height: 1.35; color: #24303d; background: rgba(255,255,255,.82); padding: 8px 10px; border-radius: 8px; z-index: 2; }
   @media (max-width: 760px) { #info { left: 12px; max-width: none; bottom: 62px; font-size: 10px; } #hint { font-size: 12px; } }
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; font-weight: 700; color: #0b1a2e; z-index: 5; background: #bcd6ee; transition: opacity .5s; }
-  #loading .bar { width: 220px; height: 6px; border-radius: 3px; background: rgba(11,26,46,.15); margin-top: 10px; overflow: hidden; }
-  #loading .bar i { display: block; height: 100%; width: 0; background: #0b1a2e; transition: width .2s; }
+  /* caricamento: un palazzo che si accende piano per piano. Si muovono solo opacità e scala: restano fluidi anche se la pagina lavora */
+  #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; color: #0b1a2e; z-index: 5; background: linear-gradient(#a9cbe9, #dbe9f5); transition: opacity .5s; }
+  #loading.via { opacity: 0; pointer-events: none; }
+  #loading b { font-size: 20px; letter-spacing: .02em; } #loadtxt { font-size: 13px; color: #40566d; min-height: 1.3em; }
+  .torre { display: flex; flex-direction: column-reverse; gap: 3px; padding-bottom: 5px; border-bottom: 3px solid #0b1a2e; }
+  .torre i { width: 58px; height: 8px; border-radius: 2px; background: rgba(11,26,46,.13); overflow: hidden; } .torre i:last-child { width: 26px; margin: 0 auto; }
+  .torre i::after { content: ""; display: block; height: 100%; background: #0b1a2e; transform: scaleX(0); transform-origin: left; transition: transform .35s ease-out; }
+  .torre i.on::after { transform: none; } .torre i.ora::after { transform: none; animation: ora 1s ease-in-out infinite alternate; } @keyframes ora { from { opacity: .15; } to { opacity: .6; } }
   #ui { max-width: calc(100% - 360px); }
   /* barra dell'ora: dalle 5 alle 23:30, il colore della traccia segue il cielo */
   #tod { position: fixed; top: 16px; right: 16px; z-index: 2; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.92); border-radius: 999px; padding: 5px 6px 5px 12px; color: #0b1a2e; font-weight: 700; }
@@ -74,9 +79,33 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
 </script>
+<!-- anticipo: libreria e modelli dell'esterno si scaricano insieme alla pagina, non uno dopo l'altro -->
+<script>if (location.protocol !== "file:") document.write(`<link rel="modulepreload" href="./vendor/three.core.js" />
+<link rel="modulepreload" href="./vendor/three.module.js" />
+<link rel="modulepreload" href="./vendor/addons/controls/OrbitControls.js" />
+<link rel="modulepreload" href="./vendor/addons/loaders/GLTFLoader.js" />
+<link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js" />
+<link rel="modulepreload" href="./vendor/addons/utils/BufferGeometryUtils.js" />
+<link rel="preload" as="fetch" crossorigin href="quartiere.json" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_auto_berlina.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_utilitaria.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_lampione.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_cedro.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_pino.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_panchina.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_cassonetti.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_siepe.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_lampione_doppio.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_leccio.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_divieto.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_scooter.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_ringhiera.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/est_citofono.glb" />
+<link rel="preload" as="fetch" crossorigin href="arredi/vaso_grande.glb" />`);</script>
+<!-- /anticipo -->
 </head>
 <body>
-<div id="loading"><div style="text-align:center"><span id="loadtxt">Carico il quartiere…</span><div class="bar"><i id="loadbar"></i></div></div></div>
+<div id="loading"><div class="torre"><i class="ora"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b>Grattacielo</b><span id="loadtxt">Un attimo…</span></div>
 <div id="ui"><button id="back">← Indietro</button><div id="crumb">Grattacielo</div><button id="tour">▶ Visita guidata</button></div>
 <div id="tod" title="Ora del giorno"><span id="todIco">☀</span><input id="todRange" type="range" min="5" max="23.5" step="0.05" value="16" aria-label="Ora del giorno" /><span id="todTime">16:00</span><button id="todPlay" title="Fai scorrere la giornata">▶</button></div>
 <button id="skip">Salta l'arrivo ›</button>
@@ -92,6 +121,17 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+// =================== LAVORO A FETTINE ===================
+// la preparazione si ferma ogni pochi millesimi e lascia disegnare un fotogramma: niente blocchi, né in caricamento né durante l'arrivo.
+// I lavori lunghi sono generatori (function*): `svelto` li fa tutti d'un fiato, `piano` una fetta per volta.
+let slice = performance.now(), SLICE = 24; // più lunga dietro la schermata di caricamento, corta quando si sta già guardando il palazzo
+const frame = () => new Promise((r) => { if (document.hidden) return setTimeout(r); let k = 0; const go = () => k++ || setTimeout(r); requestAnimationFrame(go); setTimeout(go, 250); });
+const breath = async () => { if (performance.now() - slice < SLICE) return; await frame(); slice = performance.now(); };
+const svelto = (g) => { let r; while (!(r = g.next()).done); return r.value; };
+const piano = async (g) => { let r; while (!(r = g.next()).done) await breath(); return r.value; };
+const loadEls = [...document.querySelectorAll(".torre i")]; let loadP = 0;
+function progress(p, t) { loadP = Math.max(loadP, p); const n = Math.floor(loadP * 15); loadEls.forEach((e, k) => { e.className = k < n ? "on" : k === n ? "ora" : ""; }); if (t) document.getElementById("loadtxt").textContent = t; }
+await frame(); slice = performance.now(); // prima si mostra la schermata, poi si lavora
 // numeri casuali ripetibili (stesse finestre accese, stesse auto a ogni caricamento)
 let SEED = 7; const rnd = () => ((SEED = (SEED * 16807) % 2147483647) / 2147483647);
 
@@ -133,16 +173,21 @@ const CORE = [
   { n: "Scala", t: "scala", r: [-2.5, 2, 2.5, 4.5] },
   { n: "Doppio ascensore", t: "ascensori", r: [-2.5, -4.5, 2.5, -2] },
 ];
-const DOORS_CORE = [[0, 2, "h"], [-1.2, -2, "h"], [1.2, -2, "h"]];
-// piano terra a pilotis (come dal vero): niente negozi, sotto il palazzo è tutto aperto. Il portico sta su un podio
-// rialzato con gli scalini verso la strada; al centro l'androne vetrato con il citofono davanti alla porta.
-const PODIUM = 0.75, LOBBY = [-6.5, -2, 6.5, 5.5];
+const DOORS_CORE = [[-1.85, 2, "h"], [-1.2, -2, "h"], [1.2, -2, "h"]];
+// piano terra a pilotis: sotto il palazzo è tutto aperto. Il portico sta su un podio; la gradinata corre lungo tutta la strada, curva
+// all'angolo e prosegue sul lato destro (+x), da dove si entra: qualche scalino porta al pianerottolo aperto, il portone è sulla destra
+// e dentro ci sono ascensori e scala. L'androne è rialzato di RISE: così da terra al 1° piano c'è lo stesso dislivello degli altri piani.
+const PODIUM = 0.75, RISE = 0.45, G0 = PODIUM + RISE;
 const GROUND = [
-  { n: "Androne", t: "androne", r: LOBBY },
+  { n: "Androne", t: "androne", r: [-6.5, -2, 6.5, 2] },
+  { n: "Ingresso", t: "portico", r: [2.5, 2, 6.5, 4.5], open: true }, // pianerottolo all'aperto, senza muri suoi
+  { n: "Scala", t: "scala", r: [-2.5, 2, 2.5, 4.5] },
   { n: "Doppio ascensore", t: "ascensori", r: [-2.5, -4.5, 2.5, -2] },
   { n: "Locale contatori", t: "tecnico", r: [-2.5, -7.75, 2.5, -4.5] },
 ];
-const DOORS_G = [[-1.2, -2, "h"], [1.2, -2, "h"]];
+const GATE = [4.5, 2]; // portone (il quarto numero di una porta è la larghezza)
+const DOORS_G = [[-1.2, -2, "h"], [1.2, -2, "h"], [-1.85, 2, "h"], [...GATE, "h", 2.1]];
+const SHAFT = [-2.5, 2, 2.5, 4.5], WELL = [-1.3, 2.06, 2.44, 4.44]; // vano della scala; apertura nei solai (il resto è il pianerottolo davanti alla porta)
 const SALE = { floor: 10, apt: "C" };
 const APT_COL = { A: 0x2f7de1, B: 0x1f9d63, C: 0xd9452f, D: 0xe39b0b }; // un colore per appartamento
 
@@ -167,8 +212,12 @@ function inPoly(x, z, P = FOOT) {
   return c;
 }
 const inBay = (x, z) => BAYS.find((b) => x > b.x0 && x < b.x1 && z * b.side > 7.75 && z * b.side < 9.6);
-function footShape(inset = 0) { const s = new THREE.Shape(); FOOT.forEach(([x, z], k) => (k ? s.lineTo(x, -z) : s.moveTo(x, -z))); return s; }
-function extrudeFoot(h) { const g = new THREE.ExtrudeGeometry(footShape(), { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g; }
+function footShape(hole) {
+  const s = new THREE.Shape(); FOOT.forEach(([x, z], k) => (k ? s.lineTo(x, -z) : s.moveTo(x, -z)));
+  if (hole) { const [x0, z0, x1, z1] = hole, p = new THREE.Path(); p.moveTo(x0, -z0); p.lineTo(x1, -z0); p.lineTo(x1, -z1); p.lineTo(x0, -z1); p.closePath(); s.holes.push(p); }
+  return s;
+}
+function extrudeFoot(h, hole) { const g = new THREE.ExtrudeGeometry(footShape(hole), { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g; }
 // trova i tratti di parete esterna di ogni stanza e ci mette finestre / porte-finestre
 function exteriorOpenings(rooms, ground) {
   const out = [];
@@ -193,7 +242,7 @@ function exteriorOpenings(rooms, ground) {
         const tm = (s.t0 + s.t1) / 2, cx = ax + (bx - ax) * tm, cz = az + (bz - az) * tm;
         let w = Math.min(len - 0.5, rm.t === "soggiorno" ? 2.2 : rm.t === "bagno" ? 0.8 : 1.3), h = 1.45, y0 = 0.95, kind = "win";
         if (s.bay) { h = 2.3; y0 = 0; kind = "door"; w = Math.min(len - 0.4, rm.t === "soggiorno" ? 2.4 : rm.t === "cucina" ? 1.7 : 1.0); }
-        if (rm.t === "scala" || rm.t === "tecnico") continue;
+        if (rm.t === "scala" || rm.t === "tecnico" || (s.bay && rm.t === "matrimoniale")) continue; // alla loggia si accede solo dalla cucina: verso la camera c'è un muro pieno
         out.push({ x: cx, z: cz, nx, nz, w, h, y0, kind, room: rm });
       }
     }
@@ -243,6 +292,7 @@ const texPanels = canvasTex(256, 256, (g, w, h) => {
 const texScreen = canvasTex(64, 64, (g) => { g.fillStyle = "#77787a"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#5c5d60"; for (let x = 0; x < 64; x += 8) g.fillRect(x, 0, 3, 64); }, [8, 1]);
 
 // =================== SCENA ===================
+await breath(); progress(0.08);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 2 : 1.5)); renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -272,6 +322,7 @@ const skyMat = new THREE.ShaderMaterial({
 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 32, 16), skyMat); sky.renderOrder = -10; scene.add(sky);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.3;
+await breath(); progress(0.16, "Costruisco il palazzo…");
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.4); sun.position.set(70, 110, 80); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, far: 400 }); sun.shadow.bias = -0.0005;
 scene.add(sun);
@@ -308,7 +359,8 @@ function box(w, h, d, mat, x, y, z, parent) {
 // `matKey` = quando due materiali sono da considerare lo stesso (di norma solo se sono proprio lo stesso oggetto)
 const texKey = (t) => t && [t.source.uuid, ...t.repeat.toArray(), ...t.offset.toArray(), t.rotation, t.wrapS, t.wrapT].join("/");
 const lookKey = (m) => [m.type, m.color?.getHexString(), m.roughness, m.metalness, m.emissive?.getHexString(), m.emissiveIntensity, m.side, m.toneMapped, m.envMapIntensity, m.flatShading, m.vertexColors, m.alphaTest, texKey(m.map), texKey(m.alphaMap), texKey(m.emissiveMap), texKey(m.normalMap), texKey(m.roughnessMap), texKey(m.metalnessMap), texKey(m.bumpMap)].join();
-function bake(root, keep = () => false, chunk = () => "", matKey = (m) => m.uuid) {
+const bake = (...a) => svelto(bakeSteps(...a));
+function* bakeSteps(root, keep = () => false, chunk = () => "", matKey = (m) => m.uuid) {
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), sets = new Map(), gone = [], m4 = new THREE.Matrix4(), c = new THREE.Vector3();
   const addPart = (o, g, mat) => {
     m4.multiplyMatrices(inv, o.matrixWorld); const tex = mat.map || mat.alphaMap || mat.emissiveMap, out = new THREE.BufferGeometry();
@@ -318,18 +370,18 @@ function bake(root, keep = () => false, chunk = () => "", matKey = (m) => m.uuid
     out.setIndex(new THREE.BufferAttribute(ix, 1)); out.applyMatrix4(m4); out.computeBoundingBox(); out.boundingBox.getCenter(c);
     const key = [matKey(mat), o.castShadow, o.receiveShadow, !!out.attributes.uv, chunk(c)].join(); if (!sets.has(key)) sets.set(key, { mat, o, list: [] }); sets.get(key).list.push(out);
   };
-  (function walk(o) {
+  yield* (function* walk(o) {
     if (!o.visible || keep(o)) return;
     const ms = [].concat(o.material || []);
     if (o.isMesh && !o.isInstancedMesh && o.geometry.attributes.normal && ms.every((m) => !m.transparent) && !o.renderOrder) {
       if (ms.length === 1) addPart(o, o.geometry, ms[0]);
       else { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; for (const gr of o.geometry.groups) { const p = new THREE.BufferGeometry(); for (const a of ["position", "normal", "uv"]) p.setAttribute(a, new THREE.BufferAttribute(g.attributes[a].array.slice(gr.start * g.attributes[a].itemSize, (gr.start + gr.count) * g.attributes[a].itemSize), g.attributes[a].itemSize)); addPart(o, p, ms[gr.materialIndex]); } }
-      gone.push(o);
+      gone.push(o); yield;
     }
-    o.children.forEach(walk);
+    for (const c of o.children) yield* walk(c);
   })(root);
   gone.forEach((o) => { if (!o.children.length) o.removeFromParent(); else o.geometry = new THREE.BufferGeometry(); });
-  for (const { mat, o, list } of sets.values()) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.matrixAutoUpdate = false; root.add(m); }
+  for (const { mat, o, list } of sets.values()) { yield; const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.matrixAutoUpdate = false; root.add(m); }
   const empty = []; root.traverse((o) => { if (o.isGroup && o !== root && !o.children.length) empty.push(o); }); empty.forEach((o) => { let p = o; while (p && p !== root && !p.children.length) { const q = p.parent; p.removeFromParent(); p = q; } });
   return root;
 }
@@ -337,20 +389,20 @@ function bake(root, keep = () => false, chunk = () => "", matKey = (m) => m.uuid
 const floors = [];
 // piano terra visto da fuori: androne vetrato e blocco pieno di ascensori/contatori sotto il palazzo sollevato
 function groundShell(shell) {
-  const H1 = H0 - PODIUM, [x0, z0, x1, z1] = LOBBY, geos = [], PI = Math.PI, H = PI / 2; // (le costanti globali PI/H sono definite più avanti)
+  const H1 = H0 - G0, HP = H0 - PODIUM, geos = [], PI = Math.PI, H = PI / 2; // (le costanti globali PI/H sono definite più avanti)
   const pane = (len, cx, cz, rotY) => {
     const g = new THREE.PlaneGeometry(len, H1), uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * len / 1.6);
-    g.rotateY(rotY); g.translate(cx, PODIUM + H1 / 2, cz); geos.push(g);
+    g.rotateY(rotY); g.translate(cx, G0 + H1 / 2, cz); geos.push(g);
   };
-  pane(x1 - x0, 0, z1, 0); pane(z1 - z0, x1, (z0 + z1) / 2, H); pane(z1 - z0, x0, (z0 + z1) / 2, -H);
-  pane(x1 - 2.5, (x1 + 2.5) / 2, z0, PI); pane(-2.5 - x0, (x0 - 2.5) / 2, z0, PI);
+  for (const s of [-1, 1]) { pane(4, s * 4.5, 2, 0); pane(4, s * 6.5, 0, s * H); pane(4, s * 4.5, -2, PI); }
   const body = new THREE.Mesh(mergeGeometries(geos), mats.shop); body.userData.floor = 0; shell.add(body);
-  box(5, H1, 5.75, mats.white, 0, PODIUM, -4.875, shell); // ascensori e contatori
-  // porta d'ingresso a due ante (telaio nero), sopra la quale sporge un piccolo architrave
-  const nero = M(0x16181a, { roughness: 0.4, metalness: 0.4 });
-  box(2.1, 0.14, 0.14, nero, 0, PODIUM + 2.4, z1 + 0.05, shell);
-  for (const s of [-1, 0, 1]) box(0.09, 2.4, 0.12, nero, s * 1.0, PODIUM, z1 + 0.05, shell);
-  for (const s of [-1, 1]) box(0.03, 0.7, 0.05, M(0xc9ccd0, { metalness: 0.9, roughness: 0.2 }), s * 0.16, PODIUM + 0.8, z1 + 0.14, shell); // maniglioni
+  box(5, HP, 5.75, mats.white, 0, PODIUM, -4.875, shell); // ascensori e contatori
+  box(5, HP, 0.12, mats.white, 0, PODIUM, 4.44, shell); for (const s of [-1, 1]) box(0.12, HP, 2.38, mats.white, s * 2.44, PODIUM, 3.19, shell); // vano scala (cavo)
+  // portone a due ante, telaio nero, sul pianerottolo del lato destro
+  const nero = M(0x16181a, { roughness: 0.4, metalness: 0.4 }), [gx, gz] = GATE;
+  box(2.2, 0.12, 0.14, nero, gx, G0 + 2.3, gz + 0.05, shell);
+  for (const s of [-1, 0, 1]) box(0.09, 2.3, 0.12, nero, gx + s * 1.05, G0, gz + 0.05, shell);
+  for (const s of [-1, 1]) { box(0.96, 2.3, 0.04, mats.winGlass, gx + s * 0.525, G0, gz + 0.03, shell); box(0.96, 0.18, 0.06, nero, gx + s * 0.525, G0, gz + 0.04, shell); box(0.03, 0.8, 0.05, M(0xc9a558, { metalness: 0.9, roughness: 0.25 }), gx + s * 0.16, G0 + 0.75, gz + 0.14, shell); }
   // volume invisibile per scegliere il piano terra con il mouse (tutto il portico, non solo le vetrate)
   const hit = new THREE.Mesh(extrudeFoot(H0), new THREE.MeshBasicMaterial()); hit.visible = false; hit.userData.floor = 0; shell.add(hit);
   return { body, hit };
@@ -358,38 +410,50 @@ function groundShell(shell) {
 // podio del portico, scalini, pilastri, luci nel soffitto: sempre visibili (anche nella pianta del piano terra)
 const portGlow = [];
 function groundBase() {
-  const B = new THREE.Group(), PW = 2 * HX + 1.6, PD = 2 * HZ + 1.6, SW = 7.2, H1 = H0 - PODIUM;
-  const side = M(0xc4bdb0, { roughness: 0.85 }), step = M(0xd8d0c2, { roughness: 0.7 });
+  const B = new THREE.Group(), H1 = H0 - PODIUM;
+  const side = M(0xb9b1a2, { roughness: 0.85 }), step = M(0xd8d0c2, { roughness: 0.7 });
+  // sagoma del podio allargata di `e` verso la strada e verso destra, con l'angolo in curva: serve per il podio e per ogni gradino
+  const outline = (e) => {
+    const a = HX + 0.8, b = HZ + 0.8, R = 2 + e, s = new THREE.Shape(); s.moveTo(-a, b); s.lineTo(a + e, b); s.lineTo(a + e, R - b - e);
+    s.absarc(a + e - R, R - b - e, R, 0, -Math.PI / 2, true); s.lineTo(-a, -b - e); s.closePath(); return s;
+  };
+  const layer = (e, h, top) => { const g = new THREE.ExtrudeGeometry(outline(e), { depth: h, bevelEnabled: false, curveSegments: 14 }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, [top, side]); m.castShadow = m.receiveShadow = true; B.add(m); };
   // il pavimento è la faccia superiore del podio (non un piano appoggiato sopra, che da lontano lampeggerebbe)
-  const topT = texPortico.clone(); topT.repeat.set(PW / 1.2, PD / 1.2); topT.needsUpdate = true;
-  box(PW, PODIUM - 0.004, PD, [side, side, M(0xffffff, { map: topT, roughness: 0.8 }), side, side, side], 0, 0, 0, B);
-  // 5 alzate verso la strada (+z): l'ultima è il bordo del podio
-  for (let k = 0; k < 4; k++) box(SW, PODIUM - (k + 1) * 0.15, 0.32, step, 0, 0, PD / 2 + (k + 0.5) * 0.32, B);
-  box(SW, 0.035, 0.07, M(0x8c867c), 0, PODIUM - 0.03, PD / 2 - 0.02, B); // bordo del gradino più alto
+  const topT = texPortico.clone(); topT.repeat.set(1 / 1.2, 1 / 1.2); topT.needsUpdate = true;
+  layer(0, PODIUM - 0.004, M(0xffffff, { map: topT, roughness: 0.8 }));
+  // 5 alzate: l'ultima è il bordo del podio
+  for (let k = 0; k < 4; k++) layer((k + 1) * 0.32, PODIUM - (k + 1) * 0.15, step);
+  // androne rialzato, pianerottolo aperto davanti al portone, le scalette per salirci (si arriva da destra) e il parapetto verso la strada
+  const trav = M(0xdccdb2, { roughness: 0.6 }), nero = M(0x16181a, { roughness: 0.4, metalness: 0.4 });
+  box(13.06, RISE - 0.004, 4.06, trav, 0, PODIUM, 0, B); box(4, RISE - 0.004, 2.5, step, 4.5, PODIUM, 3.25, B);
+  box(0.32, RISE * 2 / 3, 2.5, step, 6.66, PODIUM, 3.25, B); box(0.32, RISE / 3, 2.5, step, 6.98, PODIUM, 3.25, B);
+  box(4, RISE + 0.95, 0.14, mats.white, 4.5, PODIUM, 4.57, B); box(4.06, 0.05, 0.22, trav, 4.5, G0 + 0.95, 4.57, B);
+  for (const [x, y] of [[6.53, G0], [7.1, PODIUM]]) box(0.04, 0.95, 0.04, nero, x, y, 4.46, B);
+  { const r = box(0.74, 0.05, 0.05, nero, 6.82, 0, 4.46, B); r.position.y = PODIUM + RISE / 2 + 0.95; r.rotation.z = -Math.atan2(RISE, 0.57); }
   // pilotis: pilastri rivestiti, arretrati sotto il filo della facciata
   for (const x of [-12.3, -8.2, -4.1, 4.1, 8.2, 12.3]) for (const z of [-7, 7]) box(0.55, H1, 0.55, mats.pillar, x, PODIUM, z, B);
   for (const x of [-12.3, 12.3]) for (const z of [-3.6, 3.6]) box(0.55, H1, 0.55, mats.pillar, x, PODIUM, z, B);
   // faretti nel soffitto del portico e la loro luce sul pavimento (si accendono la sera)
   const spots = [];
   for (let x = -11.5; x <= 11.6; x += 3.3) for (let z = -8; z <= 8.1; z += 3.2) {
-    if (x > LOBBY[0] - 0.6 && x < LOBBY[2] + 0.6 && z > -8.4 && z < LOBBY[3] + 0.6 || !inPoly(x, z)) continue;
-    spots.push([x, z]);
+    if (Math.abs(x) < 7.4 && z > -8.4 && z < 5.1 || !inPoly(x, z)) continue;
+    spots.push([x, z, PODIUM]);
   }
-  spots.push([-1.6, 7.0], [1.6, 7.0]); // davanti alla porta
+  spots.push([3.5, 3.3, G0], [5.5, 3.3, G0]); // davanti al portone
   const spotMat = M(0xfff6e6, { emissive: 0xffe2b0, emissiveIntensity: 0.15 }), poolMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffc27a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   const sp = new THREE.InstancedMesh(new THREE.CircleGeometry(0.12, 16).rotateX(H), spotMat, spots.length), pl = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.6, 3.6).rotateX(-H), poolMat, spots.length), m4 = new THREE.Matrix4();
-  spots.forEach(([x, z], k) => { sp.setMatrixAt(k, m4.makeTranslation(x, H0 - 0.135, z)); pl.setMatrixAt(k, m4.makeTranslation(x, PODIUM + 0.01, z)); });
+  spots.forEach(([x, z, y], k) => { sp.setMatrixAt(k, m4.makeTranslation(x, H0 - 0.135, z)); pl.setMatrixAt(k, m4.makeTranslation(x, y + 0.01, z)); });
   bake(B); B.add(sp, pl); portGlow.push(spotMat, poolMat);
   T.add(B);
 }
+let openings = null; // uguali a tutti i piani
 for (let i = 0; i < FLOORS; i++) {
-  const y = floorY(i), h = floorH(i), shell = new THREE.Group();
-  if (i === 0) { const g = groundShell(shell); T.add(shell); floors.push({ i, y: PODIUM - 0.1, h, shell, body: g.body, hit: g.hit, inside: null }); continue; }
+  await breath(); progress(0.16 + i * 0.015); const y = floorY(i), h = floorH(i), shell = new THREE.Group();
+  if (i === 0) { const g = groundShell(shell); T.add(shell); floors.push({ i, y: G0 - 0.1, h, shell, body: g.body, hit: g.hit, inside: null }); continue; }
   const bodyMat = mats.white.clone();
-  const body = new THREE.Mesh(extrudeFoot(h), bodyMat); body.position.y = y; body.castShadow = body.receiveShadow = true; body.userData.floor = i; shell.add(body);
-  const plan = floorPlan(i);
+  const body = new THREE.Mesh(extrudeFoot(h, SHAFT), bodyMat); body.position.y = y; body.castShadow = body.receiveShadow = true; body.userData.floor = i; shell.add(body);
   // finestre esterne
-  for (const o of exteriorOpenings(plan.rooms, i === 0)) {
+  for (const o of (openings ||= exteriorOpenings(floorPlan(i).rooms, false))) {
     const g = new THREE.Group(); g.position.set(o.x + o.nx * 0.03, y, o.z + o.nz * 0.03); g.rotation.y = Math.atan2(o.nx, o.nz);
     if (o.kind === "shop") { const p = new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.h), mats.shop); p.position.set(0, o.y0 + o.h / 2, 0.02); g.add(p); }
     else {
@@ -448,11 +512,13 @@ saleTag.position.set(-6, floorY(10) + 1.6, -13); T.add(saleTag);
 // ---------- Interni (costruiti al primo accesso al piano) ----------
 const RM = {
   ingresso: 0xb3a692, cameretta: 0xb3a692, disimpegno: 0xb3a692, matrimoniale: 0xb3a692, cucina: 0xb3a692, soggiorno: 0xb3a692,
-  bagno: 0xb98a5a, core: 0xc9c3b8, scala: 0xc9c3b8, ascensori: 0xc9c3b8, androne: 0xb4634c, tecnico: 0xb7b3ab, negozio: 0xd8d6d0,
+  bagno: 0xb98a5a, portico: 0xd8d0c2, core: 0xc9c3b8, scala: 0xc9c3b8, ascensori: 0xc9c3b8, androne: 0xb4634c, tecnico: 0xb7b3ab, negozio: 0xd8d6d0,
 };
 const fmtA = (a) => a.toFixed(1).replace(".", ",");
 const FIXED = {}; // [0] piano terra, [1] piano tipo
-function buildInside(f) {
+const tags = {}, tag = (key, make) => (tags[key] ||= make()).clone(); // stessa scritta = stessa immagine, per tutti i piani
+const buildInside = (f) => svelto(insideSteps(f));
+function* insideSteps(f) {
   const { rooms, doors } = floorPlan(f.i), G = new THREE.Group(); G.position.y = f.y; G.visible = false;
   const detailed = (rm) => !!rm.apt;
   const pick = [];
@@ -463,30 +529,31 @@ function buildInside(f) {
     const baseCol = mat.color.clone();
     if (rm.apt) mat.color.lerp(new THREE.Color(APT_COL[rm.apt]), detailed(rm) ? 0.2 : 0.38);
     mat.userData = { base: baseCol, tint: mat.color.clone() };
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); fl.rotation.x = -Math.PI / 2; fl.position.set((x0 + x1) / 2, 0.1, (z0 + z1) / 2);
+    const well = rm.t === "scala" && f.i > 0, fl = new THREE.Mesh(new THREE.PlaneGeometry(well ? WELL[0] - x0 : w, d), mat); fl.rotation.x = -Math.PI / 2; fl.position.set((x0 + (well ? WELL[0] : x1)) / 2, 0.1, (z0 + z1) / 2); // nella scala il pavimento è solo il pianerottolo
     fl.receiveShadow = true; fl.renderOrder = -1; fl.userData.room = rm; G.add(fl); pick.push(fl);
   }
-  const buildFixed = (G) => {
-  const plate = new THREE.Mesh(extrudeFoot(0.08), M(0xcfc9be)); plate.receiveShadow = true; G.add(plate);
+  const buildFixed = function* (G) {
+  if (f.i > 0) { const plate = new THREE.Mesh(extrudeFoot(0.08, WELL), M(0xcfc9be)); plate.receiveShadow = true; G.add(plate); }
   // muri: unione degli intervalli su ogni linea, meno le porte
   const lines = new Map(), add = (k, a, b) => { if (!lines.has(k)) lines.set(k, []); lines.get(k).push([Math.min(a, b), Math.max(a, b)]); };
-  for (const { r: [x0, z0, x1, z1] } of rooms) { add("h" + z0.toFixed(2), x0, x1); add("h" + z1.toFixed(2), x0, x1); add("v" + x0.toFixed(2), z0, z1); add("v" + x1.toFixed(2), z0, z1); }
+  for (const { r: [x0, z0, x1, z1], open } of rooms) { if (open) continue; add("h" + z0.toFixed(2), x0, x1); add("h" + z1.toFixed(2), x0, x1); add("v" + x0.toFixed(2), z0, z1); add("v" + x1.toFixed(2), z0, z1); }
   const wallMat = M(f.i === 0 ? 0xd9d2c6 : 0xe8e0d4), headMat = wallMat;
-  const baseMat = M(f.i === 0 ? 0x8f8a80 : 0xf4f1ea, { roughness: 0.4 }), caseMat = M(0xf3f0e9, { roughness: 0.4 });
+  const baseMat = M(f.i === 0 ? 0x8f8a80 : 0xf4f1ea, { roughness: 0.4 }), caseMat = M(0xf3f0e9, { roughness: 0.4 }), gateMat = M(0x16181a, { roughness: 0.4, metalness: 0.4 });
   const opens = f.i === 0 ? [] : exteriorOpenings(rooms, false); // al piano terra si vede il vero portico attraverso le vetrate
   const openH = (o) => Math.min(o.h, WALL_H - o.y0 - 0.05);
   for (const [k, iv] of lines) {
+    yield;
     iv.sort((a, b) => a[0] - b[0]); const merged = [];
     for (const s of iv) { const l = merged[merged.length - 1]; if (l && s[0] <= l[1] + 0.01) l[1] = Math.max(l[1], s[1]); else merged.push([...s]); }
     const c = parseFloat(k.slice(1)), horiz = k[0] === "h";
     let segs = merged;
-    for (const [dx, dz, o] of doors) {
-      if ((o === "h") !== horiz) continue; const dc = horiz ? dz : dx, dp = horiz ? dx : dz; if (Math.abs(dc - c) > 0.05) continue;
-      const nx = []; for (const [a, b] of segs) { if (dp - 0.45 > a && dp + 0.45 < b) { nx.push([a, dp - 0.53], [dp + 0.53, b]); } else nx.push([a, b]); } segs = nx;
-      const hd = box(0.96, WALL_H + 0.1 - 2.15, 0.12, headMat, horiz ? dp : c, 2.15, horiz ? c : dp, G); if (!horiz) hd.rotation.y = Math.PI / 2;
+    for (const [dx, dz, o, dw = 1.06] of doors) {
+      const hw = dw / 2, cm = dw > 1.1 ? gateMat : caseMat; if ((o === "h") !== horiz) continue; const dc = horiz ? dz : dx, dp = horiz ? dx : dz; if (Math.abs(dc - c) > 0.05) continue;
+      const nx = []; for (const [a, b] of segs) { if (dp - hw + 0.08 > a && dp + hw - 0.08 < b) { nx.push([a, dp - hw], [dp + hw, b]); } else nx.push([a, b]); } segs = nx;
+      const hd = box(dw - 0.1, WALL_H + 0.1 - 2.15, 0.12, headMat, horiz ? dp : c, 2.15, horiz ? c : dp, G); if (!horiz) hd.rotation.y = Math.PI / 2;
       // stipiti e architrave della porta
-      for (const s of [-1, 1]) { const j = box(0.07, 2.05, 0.17, caseMat, horiz ? dp + s * 0.485 : c, 0.1, horiz ? c : dp + s * 0.485, G); if (!horiz) j.rotation.y = Math.PI / 2; }
-      const tp = box(1.04, 0.08, 0.17, caseMat, horiz ? dp : c, 2.11, horiz ? c : dp, G); if (!horiz) tp.rotation.y = Math.PI / 2;
+      for (const s of [-1, 1]) { const j = box(0.07, 2.05, 0.17, cm, horiz ? dp + s * (hw - 0.045) : c, 0.1, horiz ? c : dp + s * (hw - 0.045), G); if (!horiz) j.rotation.y = Math.PI / 2; }
+      const tp = box(dw - 0.02, 0.08, 0.17, cm, horiz ? dp : c, 2.11, horiz ? c : dp, G); if (!horiz) tp.rotation.y = Math.PI / 2;
     }
     // finestre e porte-finestre: veri buchi nel muro (restano il parapetto sotto e la fascia sopra), fuori si vede la città 3D
     for (const o of opens) {
@@ -498,7 +565,7 @@ function buildInside(f) {
       part(WALL_H - top, 0.1 + top, 0.12, wallMat);
     }
     // piano terra: i lati dell'androne verso il portico sono vetrate a tutta altezza, non muri
-    const at = (x, z) => rooms.find((o) => x > o.r[0] && x < o.r[2] && z > o.r[1] && z < o.r[3]);
+    const at = (x, z) => rooms.find((o) => !o.open && x > o.r[0] && x < o.r[2] && z > o.r[1] && z < o.r[3]);
     const glassy = (p) => { if (f.i !== 0) return false; const s = [-0.2, 0.2].map((e) => (horiz ? at(p, c + e) : at(c + e, p))); return !s[0] !== !s[1] && (s[0] || s[1]).t === "androne"; };
     const runs = [];
     for (const [a, b] of segs) { let s0 = a, g0 = glassy(a + 0.05); for (let p = a + 0.1; p < b; p += 0.1) { const g = glassy(Math.min(p + 0.05, b - 0.01)); if (g !== g0) { runs.push([s0, p, g0]); s0 = p; g0 = g; } } runs.push([s0, b, g0]); }
@@ -516,7 +583,7 @@ function buildInside(f) {
   // telai e davanzali delle aperture (aperte: niente vetro né pannelli dipinti)
   const frameMat = M(0xf4f2ee, { roughness: 0.35 }), sillMat = M(0xe2dccf, { roughness: 0.3 });
   for (const o of opens) {
-    const hh = openH(o), fr = new THREE.Group(); fr.position.set(o.x - o.nx * 0.06, 0.1, o.z - o.nz * 0.06); fr.rotation.y = Math.atan2(o.nx, o.nz);
+    yield; const hh = openH(o), fr = new THREE.Group(); fr.position.set(o.x - o.nx * 0.06, 0.1, o.z - o.nz * 0.06); fr.rotation.y = Math.atan2(o.nx, o.nz);
     box(o.w + 0.14, 0.07, 0.25, frameMat, 0, o.y0 + hh - 0.035, 0.005, fr);
     for (const s of [-1, 1]) box(0.07, hh, 0.25, frameMat, s * (o.w / 2 + 0.005), o.y0, 0.005, fr);
     if (o.kind === "win") box(o.w + 0.26, 0.04, 0.34, sillMat, 0, o.y0 - 0.02, 0, fr); // davanzale
@@ -525,14 +592,15 @@ function buildInside(f) {
   // balconi del piano visti in pianta
   if (f.i > 0) for (const b of BAYS) { const w = b.x1 - b.x0; box(w, 0.1, 1.8, mats.slab, (b.x0 + b.x1) / 2, 0, b.side * 8.65, G); if (b.kind === "grata") { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.4), mats.grata); p.position.set((b.x0 + b.x1) / 2, 0.8, b.side * 9.5); G.add(p); } else box(w, 1.0, 0.04, b.kind === "glass" ? mats.glass : mats.screen, (b.x0 + b.x1) / 2, 0.1, b.side * 9.5, G); }
   if (f.i > 0) for (const x of [-5, 5]) for (const z of [-8.65, 8.65]) box(1.98, WALL_H + 0.1, 1.8, mats.white, x, 0, z, G); // spalle piene tra un balcone e l'altro
-  addFurniture(G, f.i, rooms);
+  yield* addFurniture(G, f.i, rooms);
   };
   const fk = f.i === 0 ? 0 : 1;
   if (!FIXED[fk]) {
-    const S = new THREE.Group(); buildFixed(S); const boxes = furnBoxes({ inside: S });
-    bake(S, undefined, (c) => (Math.abs(c.x) < 2.6 && Math.abs(c.z) < 4.6 ? "core" : (c.x < 0) + "/" + (PHONE || c.z < 0)), lookKey); S.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = -1; }); FIXED[fk] = { S, boxes };
+    const S = new THREE.Group(); yield* buildFixed(S); yield; const boxes = furnBoxes({ inside: S }); yield;
+    yield* bakeSteps(S, undefined, (c) => (Math.abs(c.x) < 2.6 && Math.abs(c.z) < 4.6 ? "core" : (c.x < 0) + "/" + (PHONE || c.z < 0)), lookKey); S.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = -1; }); FIXED[fk] = { S, boxes };
   }
   G.add(FIXED[fk].S.clone()); f.furnBoxes = FIXED[fk].boxes;
+  yield; f.above = (ABOVE ||= stairsAbove()).clone(); yield; f.above.visible = false; G.add(f.above);
   const caps = {}, veils = {};
   if (f.i > 0) {
     const veilMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false });
@@ -573,17 +641,17 @@ function buildInside(f) {
   const labels = [];
   if (f.i > 0) for (const [L, sx, sz] of [["A", 1, 1], ["B", -1, 1], ["C", 1, -1], ["D", -1, -1]]) {
     const sale = f.i === SALE.floor && L === SALE.apt;
-    const l = PHONE ? phoneTag(`App. ${L}`, sale ? "da visitare" : null, sale ? 1.35 : 1.1, "#" + new THREE.Color(APT_COL[L]).getHexString() + "ee") : label(`Appartamento ${L}`, sale ? "da visitare" : null, sale ? 1.3 : 1, "#" + new THREE.Color(APT_COL[L]).getHexString() + "ee");
+    const l = tag(L + sale, () => PHONE ? phoneTag(`App. ${L}`, sale ? "da visitare" : null, sale ? 1.35 : 1.1, "#" + new THREE.Color(APT_COL[L]).getHexString() + "ee") : label(`Appartamento ${L}`, sale ? "da visitare" : null, sale ? 1.3 : 1, "#" + new THREE.Color(APT_COL[L]).getHexString() + "ee")); yield;
     l.position.set(-7.5 * sx, 4, 4 * sz); G.add(l); labels.push(l);
   } else { const l = label("Piano terra", "portico aperto e androne", 1.2); l.position.set(0, 5, 3); G.add(l); labels.push(l); }
   // nomi delle stanze con la superficie (visibili quando si apre un appartamento)
   const roomLabels = [];
   for (const rm of rooms.filter((r) => r.apt)) {
-    const [x0, z0, x1, z1] = rm.r, l = PHONE ? phoneTag(rm.n, null, Math.min(x1 - x0, z1 - z0) < 2 ? 0.38 : 0.5, "rgba(11,26,46,.78)") : label(rm.n, fmtA((x1 - x0) * (z1 - z0)) + " m²", 0.6, "rgba(11,26,46,.78)");
+    yield; const [x0, z0, x1, z1] = rm.r, l = tag(rm.n, () => PHONE ? phoneTag(rm.n, null, Math.min(x1 - x0, z1 - z0) < 2 ? 0.38 : 0.5, "rgba(11,26,46,.78)") : label(rm.n, fmtA((x1 - x0) * (z1 - z0)) + " m²", 0.6, "rgba(11,26,46,.78)"));
     l.position.set((x0 + x1) / 2, 1.3, (z0 + z1) / 2); l.visible = false; l.userData.apt = rm.apt; G.add(l); roomLabels.push(l);
   }
   f.roomLabels = roomLabels;
-  const ceil = new THREE.Mesh(new THREE.ShapeGeometry(footShape()), new THREE.MeshBasicMaterial({ color: 0xf2eee8, side: THREE.DoubleSide }));
+  const ceil = new THREE.Mesh(new THREE.ShapeGeometry(footShape(WELL)), new THREE.MeshBasicMaterial({ color: 0xf2eee8, side: THREE.DoubleSide }));
   ceil.rotation.x = -Math.PI / 2; ceil.position.y = WALL_H + 0.1; ceil.visible = false; G.add(ceil);
   if (f.i > 0) for (const b of BAYS) { const p = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0, 2.1), ceil.material); p.position.set((b.x0 + b.x1) / 2, -b.side * 8.8, 0.12); ceil.add(p); } // sopra ogni balcone c'è quello del piano di sopra
   const lamp = new THREE.PointLight(0xfff1dc, 0, 14, 1.2); lamp.position.y = 2.5; G.add(lamp);
@@ -608,10 +676,10 @@ const PI = Math.PI, H = PI / 2;
 // alcuni modelli hanno decine di migliaia di triangoli in sferette e cuscini: si fondono i vertici più vicini di `cell` metri
 // (tenendo separate le facce rivolte in direzioni diverse, così gli spigoli restano netti)
 const LIGHTER = { lampadario_cristalli: 0.013, pianta_grande: 0.045, letto_cameretta: 0.018, vaso_grande: 0.045, letto_matrimoniale: 0.016, cassettone_specchio: 0.015, est_pino: 0.3, est_leccio: 0.2, pianta_piccola: 0.025 };
-function lighten(geo, cell, round) { // round = forme tonde (piante): stessa posizione per tutti i vertici della cella, niente fessure
+function* lighten(geo, cell, round) { // round = forme tonde (piante): stessa posizione per tutti i vertici della cella, niente fessure
   const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, ix = geo.index, ids = new Map(), P = [], N = [], U = [], C = [], to = new Uint32Array(p.count), q = (v) => Math.round(v / cell), s = (v) => Math.round(v * 1.3);
   for (let i = 0; i < p.count; i++) {
-    const key = [q(p.getX(i)), q(p.getY(i)), q(p.getZ(i)), s(n.getX(i)), s(n.getY(i)), s(n.getZ(i))].join(); let k = ids.get(key);
+    if (!(i & 1023)) yield; const key = [q(p.getX(i)), q(p.getY(i)), q(p.getZ(i)), s(n.getX(i)), s(n.getY(i)), s(n.getZ(i))].join(); let k = ids.get(key);
     if (k === undefined) { ids.set(key, (k = C.length)); C.push(0); P.push(0, 0, 0); N.push(0, 0, 0); if (uv) U.push(uv.getX(i), uv.getY(i)); }
     to[i] = k; C[k]++; P[k * 3] += p.getX(i); P[k * 3 + 1] += p.getY(i); P[k * 3 + 2] += p.getZ(i); N[k * 3] += n.getX(i); N[k * 3 + 1] += n.getY(i); N[k * 3 + 2] += n.getZ(i);
   }
@@ -621,35 +689,39 @@ function lighten(geo, cell, round) { // round = forme tonde (piante): stessa pos
     of.forEach((a, k) => { for (let j = 0; j < 3; j++) P[k * 3 + j] = a[j] / a[3]; });
   }
   const I = [], cnt = ix ? ix.count : p.count, at = (i) => to[ix ? ix.getX(i) : i], seen = new Set();
-  for (let i = 0; i < cnt; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2); if (a === b || b === c || a === c) continue; const h = [a, b, c].sort((x, y) => x - y).join(); if (seen.has(h)) continue; seen.add(h); I.push(a, b, c); }
+  for (let i = 0; i < cnt; i += 3) { if (!(i % 3072)) yield; const a = at(i), b = at(i + 1), c = at(i + 2); if (a === b || b === c || a === c) continue; const h = [a, b, c].sort((x, y) => x - y).join(); if (seen.has(h)) continue; seen.add(h); I.push(a, b, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); if (uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
-async function loadModels() {
-  const names = ["letto_matrimoniale", "comodino", "armadio_crema", "cassettone_specchio", "poltroncina", "tappeto_pelliccia",
-    "divano_angolare", "tavolo_marmo", "sedia_beige", "parete_tv", "lampadario_cristalli", "pianta_grande", "pianta_piccola", "condizionatore",
-    "cucina_lineare", "frigorifero", "penisola", "sgabello", "lavatrice_asciugatrice", "mobile_bagno", "wc", "bidet", "box_doccia", "scaldasalviette",
-    "letto_cameretta", "armadio_bluerosa", "scrivania_rosa", "sedia_rosa", "libreria", "armadio_muro", "madia_onde", "porta_blindata",
-    "rampa_scala", "porta_ascensore", "applique", "zerbino", "cassette_postali", "panca", "pilastro_oliva", "vaso_grande", "plafoniera",
-    "scatole_tecniche",
+// due gruppi: ciò che si vede da fuori serve subito, gli arredi delle case si preparano mentre si arriva a piedi
+const OUTSIDE = [
     "est_auto_berlina", "est_utilitaria", "est_lampione", "est_cedro", "est_pino", "est_panchina", "est_cassonetti", "est_siepe",
-    "est_lampione_doppio", "est_leccio", "est_divieto", "est_scooter", "est_ringhiera", "est_citofono"];
-  let done = 0; const txt = document.getElementById("loadtxt"), bar = document.getElementById("loadbar");
-  const loader = new GLTFLoader();
-  await Promise.all(names.map(async (n) => {
-    let g; try { g = (await loader.loadAsync(`arredi/${n}.glb`)).scene; } catch (e) { console.warn("modello non caricato:", n, e.message); return; }
-    finally { done++; txt.textContent = `Carico arredi e quartiere… ${done}/${names.length}`; bar.style.width = (done / names.length) * 100 + "%"; }
-    g.traverse((o) => {
-      if (!o.isMesh) return;
+    "est_lampione_doppio", "est_leccio", "est_divieto", "est_scooter", "est_ringhiera", "est_citofono", "vaso_grande",
+];
+const INSIDE = [
+    "letto_matrimoniale", "comodino", "armadio_crema", "cassettone_specchio", "poltroncina", "tappeto_pelliccia", "divano_angolare",
+    "tavolo_marmo", "sedia_beige", "parete_tv", "lampadario_cristalli", "pianta_grande", "pianta_piccola", "condizionatore", "cucina_lineare",
+    "frigorifero", "penisola", "sgabello", "lavatrice_asciugatrice", "mobile_bagno", "wc", "bidet", "box_doccia", "scaldasalviette",
+    "letto_cameretta", "armadio_bluerosa", "scrivania_rosa", "sedia_rosa", "libreria", "armadio_muro", "madia_onde", "porta_blindata",
+    "porta_ascensore", "applique", "zerbino", "cassette_postali", "panca", "plafoniera", "scatole_tecniche",
+];
+const gltf = new GLTFLoader(), PIENI = ASK.has("pieni"); // ?pieni = modelli originali, per confronto
+const grab = (names) => names.map((n) => [n, fetch(`arredi/${n}.glb`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).catch((e) => console.warn("modello non caricato:", n, e.message))]);
+async function loadModels(files, onEach) {
+  for (const [n, file] of files) {
+    const data = await file; await breath(); onEach?.(); if (!data) continue;
+    let g; try { g = (await gltf.parseAsync(data, "")).scene; } catch (e) { console.warn("modello non valido:", n, e.message); continue; }
+    const meshes = []; g.traverse((o) => o.isMesh && meshes.push(o));
+    for (const o of meshes) {
       const m = o.material;
       if (m.name === "copriletto_floreale") { m.map = texFloral; m.color.set(0xffffff); boxUV(o.geometry, 1.6); }
       if (m.name === "vetro" || m.name === "cristallo") { m.transparent = true; m.depthWrite = false; }
       if (m.name === "specchio") { m.metalness = 0.6; m.roughness = 0.15; m.color.set(0xc9d3da); m.envMapIntensity = 2.5; }
       if (m.name === "luce" || m.name === "paralume" || m.name === "cristallo") m.toneMapped = false;
-      if (LIGHTER[n] && !new URLSearchParams(location.search).has("pieni")) o.geometry = lighten(o.geometry, LIGHTER[n], /pianta|vaso|leccio|pino/.test(n)); // ?pieni = modelli originali, per confronto
+      if (LIGHTER[n] && !PIENI) o.geometry = await piano(lighten(o.geometry, LIGHTER[n], /pianta|vaso|leccio|pino/.test(n)));
       m.needsUpdate = true;
-    });
+    }
     MODELS[n] = g;
-  }));
+  }
 }
 // mette un modello nel gruppo: coordinate del piano (x, z), rotazione, opzioni (y, scala, specchio)
 function put(G, name, x, z, rot = 0, o = {}) {
@@ -772,6 +844,53 @@ function liftCabins(G) {
     const lp = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), glow); lp.rotation.x = H; lp.position.set(cx, CEIL - 0.02, -3.25); G.add(lp);
   }
 }
+// ===== Scala a due rampe, uguale dal piano terra all'ultimo =====
+// si entra sul pianerottolo (x < −1,3); la prima rampa sale verso +X sul lato lontano, pianerottolo a metà, la seconda torna indietro e
+// arriva sul pianerottolo del piano dopo. Ogni piano disegna anche la rampa che scende e, sopra il soffitto, l'inizio di quella dopo.
+const STAIR = { n: 9, r: 0.155, t: 2.6 / 9, w: 1.16, x0: -1.3, x1: 1.3, near: 2.64, far: 3.86, half: 1.55 };
+function stairMats() { return (STAIR.m ||= { body: M(0xe9e4da, { roughness: 0.9, emissive: 0x35322d }), tread: M(0xcdbb9c, { roughness: 0.35 }), iron: M(0x1b1c1e, { roughness: 0.45, metalness: 0.5 }), wood: M(0x6b4327, { roughness: 0.5 }), wall: M(0xe8e0d4) }); }
+// rampa da `x` verso `dir`, gradini da `a` a `b`: un pezzo unico, dentellato sopra e inclinato sotto, con le lastre di marmo sulle pedate
+function flight(G, x, dir, z, y, a = 0, b = STAIR.n) {
+  const { r, t, w } = STAIR, m = stairMats(), s = new THREE.Shape(); s.moveTo(dir * a * t, a * r - 0.17);
+  for (let k = a; k < b; k++) { s.lineTo(dir * k * t, (k + 1) * r); s.lineTo(dir * (k + 1) * t, (k + 1) * r); }
+  s.lineTo(dir * b * t, b * r - 0.17); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }), f = new THREE.Mesh(g, m.body); f.position.set(x, y, z - w / 2); f.castShadow = f.receiveShadow = true; G.add(f);
+  for (let k = a; k < b; k++) box(t + 0.025, 0.03, w, m.tread, x + dir * ((k + 0.5) * t - 0.0125), y + (k + 1) * r, z, G);
+}
+// ringhiera di una rampa: una bacchetta per gradino e il corrimano in legno, dal lato dell'occhio della scala
+function stairRail(G, x, dir, z, y) {
+  const { n, r, t } = STAIR, m = stairMats(), L = n * t, line = (d) => y + d * r / t + r / 2 + 0.95;
+  for (let k = 0; k < n; k++) { const d = (k + 0.5) * t, y0 = y + (k + 1) * r; box(0.022, line(d) - y0, 0.022, m.iron, x + dir * d, y0, z, G); }
+  box(0.045, 1.0, 0.045, m.iron, x - dir * 0.03, y, z, G); // montante di partenza
+  const h = box(Math.hypot(L, n * r) + 0.04, 0.05, 0.055, m.wood, x + dir * L / 2, 0, z, G); h.position.y = line(L / 2); h.rotation.z = dir * Math.atan2(n * r, L);
+}
+function stairSlab(G, x0, x1, top) { const m = stairMats(), c = (WELL[1] + WELL[3]) / 2, d = WELL[3] - WELL[1]; box(x1 - x0, 0.17, d, m.body, (x0 + x1) / 2, top - 0.17, c, G); box(x1 - x0 + 0.02, 0.03, d, m.tread, (x0 + x1) / 2 - 0.01, top, c, G); }
+function shaftWalls(G, y0, y1) { // pareti del vano viste da dentro
+  const m = stairMats().wall, h = y1 - y0, y = (y0 + y1) / 2, [x0, z0, x1, z1] = [-2.45, 2.05, 2.45, 4.45];
+  for (const [len, x, z, r] of [[4.9, 0, z0, 0], [4.9, 0, z1, Math.PI], [2.4, x0, 3.25, Math.PI / 2], [2.4, x1, 3.25, -Math.PI / 2]]) slab(G, len, h, m, x, y, z, r);
+}
+const FL = 0.1, WX = [-2.44, 2.44]; // quota del pavimento nel gruppo del piano
+function stairs(G, below) {
+  const { x0, x1, near, far, half } = STAIR, m = stairMats();
+  flight(G, x0, 1, far, FL); stairRail(G, x0, 1, 3.33, FL); stairSlab(G, x1, WX[1], FL + half);
+  flight(G, x1, -1, near, FL + half, 0, 7); // le pedate sopra il soffitto stanno in stairsAbove
+  box(0.06, 1.08, 0.2, m.iron, x1 + 0.03, FL + half, 3.25, G);
+  if (!below) return;
+  box(x0 - WX[0], 0.19, WELL[3] - WELL[1], m.body, (x0 + WX[0]) / 2, FL - 0.2, 3.25, G); box(0.05, 0.03, 1.16, m.tread, x0 + 0.005, FL - 0.029, near, G); // bordo del pianerottolo
+  flight(G, x1, -1, near, FL - half); stairRail(G, x1, -1, 3.17, FL - half); stairSlab(G, x1, WX[1], FL - half);
+  box(0.06, 1.08, 0.2, m.iron, x1 + 0.03, FL - half, 3.25, G);
+  flight(G, x0, 1, far, FL - HF); shaftWalls(G, FL - HF, FL - 0.02); slab(G, 4.9, 2.4, m.tread, 0, FL - HF + 0.01, 3.25, 0, true);
+}
+// la parte sopra il soffitto: si accende solo quando la camera è nella stanza (nella pianta vista dall'alto coprirebbe)
+function stairsAbove() {
+  const G = new THREE.Group(), { x0, x1, near, far, half } = STAIR, m = stairMats();
+  flight(G, x1, -1, near, FL + half, 7); stairRail(G, x1, -1, 3.17, FL + half); stairSlab(G, WX[0], x0, FL + HF);
+  flight(G, x0, 1, far, FL + HF); stairSlab(G, x1, WX[1], FL + HF + half); flight(G, x1, -1, near, FL + HF + half);
+  shaftWalls(G, CEIL, FL + HF * 2); const top = slab(G, 4.9, 2.4, m.wall, 0, FL + HF * 2 - 0.02, 3.25); top.rotation.x = H;
+  G.traverse((o) => (o.castShadow = false)); return bake(G, undefined, undefined, lookKey);
+}
+let ABOVE = null;
+
 // ===== Parti comuni di un piano tipo =====
 let CORE_TEMPLATE = null;
 function coreTemplate() {
@@ -779,14 +898,11 @@ function coreTemplate() {
   const G = new THREE.Group();
   put(G, "porta_ascensore", -1.2, -1.95, 0); put(G, "porta_ascensore", 1.2, -1.95, 0); liftCabins(G);
   for (const x of [-1.2, 1.2]) slab(G, 2.3, 2.3, M(0x6b6f73, { metalness: 0.4, roughness: 0.4 }), x, 0.112, -3.25, 0, true); // cabine
-  put(G, "applique", 0, -1.98, 0, { y: 1.9 }); put(G, "applique", -1.6, 1.98, PI, { y: 1.9 }); put(G, "applique", 1.6, 1.98, PI, { y: 1.9 });
+  put(G, "applique", 0, -1.98, 0, { y: 1.9 }); put(G, "applique", 0.2, 1.98, PI, { y: 1.9 }); put(G, "applique", 1.8, 1.98, PI, { y: 1.9 });
   put(G, "vaso_grande", -2.05, -1.55); put(G, "vaso_grande", 2.05, -1.55);
   put(G, "plafoniera", 0, 0, 0, { y: CEIL - 0.1, s: 0.8 });
   slab(G, 1.6, 1.0, rugMat(0x7a2e25), 0, 0.112, 0.2, 0, true);
-  // scala: prima rampa sale verso +X, pianerottolo intermedio, seconda rampa torna verso −X
-  put(G, "rampa_scala", -1.28, 3.85, -H);
-  const land = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.548, 2.38), M(0xd9cfbf)); land.position.set(1.84, 0.1 + 0.774, 3.25); G.add(land);
-  put(G, "rampa_scala", 1.24, 2.65, H, { y: 1.548 });
+  stairs(G, true); put(G, "plafoniera", -1.88, 3.3, 0, { y: CEIL - 0.1, s: 0.5 });
   CORE_TEMPLATE = G; return G;
 }
 // ===== Piano terra =====
@@ -794,37 +910,34 @@ let GROUND_TEMPLATE = null;
 function groundTemplate() {
   if (GROUND_TEMPLATE) return GROUND_TEMPLATE;
   const G = new THREE.Group(), L = CEIL;
-  // androne vetrato [-6.5,6.5]x[-2,5.5] (pavimento rosso, pilastri oliva, scala con parete rossa, piante)
-  for (const [x, z] of [[-3.2, 2.0], [3.2, 2.0]]) put(G, "pilastro_oliva", x, z, 0, { s: [1, WALL_H / 4.1, 1] });
-  const trav = M(0xdccdb2, { roughness: 0.6 }), rosso = M(0xb5452f, { roughness: 0.7 });
-  // scala lungo la vetrata ovest: parete rossa con zoccolo in travertino, prima rampa, pianerottolo, seconda rampa verso il 1° piano
-  slab(G, 6.3, 1.1, trav, -6.38, 0.65, 1.25, H); slab(G, 6.3, WALL_H - 1.1, rosso, -6.38, 1.2 + (WALL_H - 1.1) / 2, 1.25, H);
-  put(G, "rampa_scala", -5.3, 4.3, 0);
-  const land = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.548, 1.2), trav); land.position.set(-5.3, 0.1 + 0.774, 1.18); G.add(land);
-  put(G, "rampa_scala", -5.3, 0.58, 0, { y: 1.548 });
-  // lato est: parete in travertino con le cassette della posta e una panca
-  slab(G, 3.6, WALL_H, trav, 6.38, 0.1 + WALL_H / 2, -0.2, -H);
-  put(G, "cassette_postali", 6.2, -0.2, -H); put(G, "panca", 5.9, 2.6, -H);
-  // ascensori in fondo
+  // androne [-6.5,6.5]x[-2,2]: pavimento rosso, vetrate sui lati, portone a destra verso il pianerottolo aperto, scala e ascensori al centro
+  const trav = M(0xdccdb2, { roughness: 0.6 }), rosso = M(0xb5452f, { roughness: 0.7 }), nero = M(0x16181a, { roughness: 0.4, metalness: 0.4 }), [gx, gz] = GATE;
+  // fondo sinistro: parete rossa con zoccolo in travertino, cassette della posta e panca
+  slab(G, 3.88, 1.1, trav, -6.4, 0.65, 0, H); slab(G, 3.88, WALL_H - 1.1, rosso, -6.4, 1.2 + (WALL_H - 1.1) / 2, 0, H);
+  put(G, "cassette_postali", -6.24, -0.75, H); put(G, "panca", -5.95, 1.05, H);
+  for (const s of [-1, 1]) slab(G, 4, WALL_H, trav, s * 4.5, 0.1 + WALL_H / 2, -1.93);
+  // ascensori
   put(G, "porta_ascensore", -1.2, -1.95, 0); put(G, "porta_ascensore", 1.2, -1.95, 0); liftCabins(G);
   slab(G, 1.3, WALL_H, M(0x2b2b2b, { roughness: 0.3, metalness: 0.3 }), 0, 0.1 + WALL_H / 2, -1.935); // pannello scuro tra gli ascensori
-  for (const [x, z] of [[-2.3, -1.45], [2.3, -1.45], [-3.6, 4.9], [5.7, 4.9]]) put(G, "vaso_grande", x, z);
-  put(G, "pianta_grande", 4.6, 4.95);
-  slab(G, 2.6, 1.4, rugMat(0x3b2a22), 0, 0.112, 4.6, 0, true); put(G, "zerbino", 0, 5.1, 0, { s: [2, 1, 1] });
-  const nero = M(0x16181a, { roughness: 0.4, metalness: 0.4 }); // telaio della porta d'ingresso, visto da dentro
-  box(2.1, 0.12, 0.12, nero, 0, 2.3, 5.44, G); for (const s of [-1, 0, 1]) box(0.08, 2.2, 0.1, nero, s, 0.1, 5.44, G);
-  for (const [x, z] of [[0, 0.3], [0, 3.4], [-3, 0.3], [3, 0.3], [-2.8, 3.6], [3, 3.6]]) put(G, "plafoniera", x, z, 0, { y: L - 0.1, s: 0.8 });
+  for (const x of [-3.1, 5.95]) put(G, "vaso_grande", x, -1.4);
+  put(G, "pianta_grande", 5.95, 1.3); put(G, "applique", 0.2, 1.93, PI, { y: 1.9 });
+  // portone visto da dentro: le due ante di vetro sono aperte verso l'interno
+  for (const s of [-1, 1]) { const x = gx + s * 0.98, z = gz - 0.6; box(0.03, 1.95, 0.9, mats.glass, x, 0.14, z, G).userData.furn = "anta"; for (const y of [0.12, 2.06]) box(0.05, 0.08, 0.94, nero, x, y, z, G); for (const e of [-0.45, 0.45]) box(0.05, 2.0, 0.05, nero, x, 0.12, z + e, G); box(0.05, 0.6, 0.03, M(0xc9a558, { metalness: 0.9, roughness: 0.25 }), x - s * 0.06, 0.85, z - 0.36, G); }
+  slab(G, 1.8, 1.2, rugMat(0x3b2a22), gx, 0.112, 0.75, 0, true);
+  stairs(G, false);
+  for (const [x, z] of [[-4.5, 0], [0, 0], [4.5, 0.3], [4.5, 3.25]]) put(G, "plafoniera", x, z, 0, { y: L - 0.1, s: 0.8 });
+  put(G, "plafoniera", -1.88, 3.3, 0, { y: L - 0.1, s: 0.5 });
   // locale contatori dietro gli ascensori
   put(G, "scatole_tecniche", -1.0, -7.45, 0); put(G, "scatole_tecniche", 1.2, -7.45, 0);
   GROUND_TEMPLATE = G; return G;
 }
 // aggiunge gli arredi al gruppo di un piano
-function addFurniture(G, fi, rooms) {
-  if (fi === 0) { G.add(groundTemplate().clone()); return; }
-  G.add(coreTemplate().clone());
-  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const a = aptTemplate().clone(); a.scale.set(sx, 1, sz); G.add(a); }
+function* addFurniture(G, fi, rooms) {
+  if (fi === 0) { const g = groundTemplate(); yield; G.add(g.clone()); return; }
+  const core = coreTemplate(); yield; G.add(core.clone()); yield; aptTemplate();
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { yield; const a = aptTemplate().clone(); a.scale.set(sx, 1, sz); G.add(a); }
   // tende davanti alle finestre delle stanze (non in cucina, che dà sulla loggia)
-  for (const o of exteriorOpenings(rooms, false)) if (o.room.apt && o.room.t !== "cucina") curtain(G, o, o.room);
+  for (const o of exteriorOpenings(rooms, false)) if (o.room.apt && o.room.t !== "cucina") yield curtain(G, o, o.room);
 }
 
 // =================== QUARTIERE (mappa © OpenStreetMap contributors) ===================
@@ -891,13 +1004,15 @@ async function loadContext() {
   const lawn = new THREE.Mesh(rrect(62, 50, 9), M(0x7d9a57, { roughness: 1 })); lawn.position.y = 0.012; T.add(flat(lawn, 1));
   const pave = M(0xd6cfc2, { roughness: 0.9 });
   const ring = new THREE.Mesh(rrect(31.6, 24.6, 1.5), pave); ring.position.y = 0.016; T.add(flat(ring, 2));
-  const path = new THREE.Mesh(new THREE.PlaneGeometry(15, 7.6), pave); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.017, 15.3); T.add(flat(path, 3)); // piazzetta tra gli scalini e il marciapiede
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(15, 7.6), pave); path.rotation.x = -Math.PI / 2; path.position.set(0, 0.017, 15.3); T.add(flat(path, 3));
+  for (const [x0, z0, x1, z1] of [[7.5, 11.5, 18.4, 19.1], [14, -10.4, 18.4, 11.5]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), pave); p.position.set((x0 + x1) / 2, 0.017, (z0 + z1) / 2); T.add(flat(p, 3)); } // gira l'angolo fino all'entrata sul lato destro
+  // // piazzetta tra gli scalini e il marciapiede
 }
 // ---- orizzonte: si vede solo affacciandosi dalle stanze. Oltre i palazzi di OpenStreetMap continua la città (case inventate, via via
 // più rade), poi i campi e due file di colline ----
 const horizon = new THREE.Group(); horizon.visible = false; scene.add(horizon);
 const hillMats = [];
-function farScenery() {
+function* farScenery() {
   let sd = 4242; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), RAD = 1900, S = 2048, px = S / (2 * RAD);
   const tex = canvasTex(S, S, (g) => {
     g.fillStyle = "#a3a878"; g.fillRect(0, 0, S, S); g.save(); g.translate(S / 2, S / 2); g.rotate(0.35);
@@ -910,7 +1025,9 @@ function farScenery() {
   const walls = [], roofs = [], crowns = [], pal = [0xd9b77e, 0xe7d8b8, 0xc9875f, 0xeae3d3, 0xd8c08f], roofPal = [0xb0684a, 0xa85c40, 0xbdb3a2, 0xc07a58], put1 = [];
   const tint = (g, c) => { const a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g; };
   const mid = blds.map((p) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, z = p.reduce((s, q) => s + q[1], 0) / p.length; return [x, z, Math.max(...p.map((q) => Math.hypot(q[0] - x, q[1] - z)))]; });
+  yield;
   for (let k = 0; k < 5200 && put1.length < 900; k++) {
+    if (!(k & 15)) yield;
     const a = R() * 6.2832, r = 170 + Math.pow(R(), 1.35) * 1250, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (R() > Math.max(0.1, 1.25 - r / 900) || nearRoad(x, z, 20)) continue;
     const w = 11 + R() * 17, d = 9 + R() * 6, h = 3.1 * (r < 600 ? 2 + Math.floor(R() * 4) : 1 + Math.floor(R() * 3)), m = Math.hypot(w, d) / 2 + 4;
@@ -923,9 +1040,11 @@ function farScenery() {
     const t = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(w + 0.8, R() < 0.6 ? 2.2 : 0.25, d + 0.8); t.computeBoundingBox(); t.translate(0, h - t.boundingBox.min.y, 0); t.rotateY(rot); t.translate(x, 0, z); roofs.push(tint(t, new THREE.Color(roofPal[Math.floor(R() * 4)])));
   }
   const wm = M(0xffffff, { map: texFacade, emissiveMap: texFacadeLit, emissive: 0xffffff, emissiveIntensity: 0, vertexColors: true }); ctxSideMats.push(wm);
-  horizon.add(new THREE.Mesh(mergeGeometries(walls), wm), new THREE.Mesh(mergeGeometries(roofs), M(0xffffff, { vertexColors: true, side: THREE.DoubleSide, roughness: 1 })));
+  const rm = M(0xffffff, { vertexColors: true, side: THREE.DoubleSide, roughness: 1 });
+  for (const [list, mat] of [[walls, wm], [roofs, rm]]) for (let k = 0; k < list.length; k += 600) { yield; horizon.add(new THREE.Mesh(mergeGeometries(list.slice(k, k + 600)), mat)); }
   // alberi: macchie tra le case e filari nei campi
   for (let k = 0; k < 420; k++) {
+    if (!(k & 7)) yield;
     const a = R() * 6.2832, r = 200 + R() * 1350, x = Math.cos(a) * r, z = Math.sin(a) * r, n = R() < 0.45 ? 9 : 2, dir = 0.35 + (R() < 0.5 ? 0 : Math.PI / 2);
     for (let j = 0; j < n; j++) { const tx = x + Math.cos(dir) * j * 9 + R() * 3, tz = z - Math.sin(dir) * j * 9 + R() * 3; if (Math.hypot(tx, tz) < 190 || nearRoad(tx, tz, 8) || inBld(tx, tz) || put1.some((q) => Math.hypot(q[0] - tx, q[1] - tz) < q[2])) continue; crowns.push([tx, tz, 2.4 + R() * 2.6]); }
   }
@@ -944,7 +1063,7 @@ function farScenery() {
 const segDist = (x, z, [ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 const nearRoad = (x, z, d, skip) => roadSegs.some((s) => s !== skip && segDist(x, z, s) < d);
 const inBld = (x, z) => blds.some((p) => inPoly(x, z, p));
-const nearTower = (x, z, m) => { const l = T.worldToLocal(new THREE.Vector3(x, 0, z)); return Math.abs(l.x) < HX + m && Math.abs(l.z) < HZ + m || (Math.abs(l.x) < 9 && l.z > 0 && l.z < 20.5); }; // palazzo + piazzetta davanti agli scalini
+const nearTower = (x, z, m) => { const l = T.worldToLocal(new THREE.Vector3(x, 0, z)); return Math.abs(l.x) < HX + m && Math.abs(l.z) < HZ + m || (l.x > -9 && l.x < 20 && l.z > -11 && l.z < 20.5) || (m > 4 && l.x > 0 && l.x < 36 && l.z > -8 && l.z < 24); }; // palazzo + piazzetta davanti e a destra (e niente alberi davanti all'entrata)
 const CAR_COLS = [0xf0f0f0, 0x1d1f22, 0x9aa0a6, 0x8b1e1e, 0x23466e, 0xc9c3b6, 0x5d6b4f, 0x7a8288, 0xe2e2e2, 0x2d2f33, 0xb8b2a2, 0x40597a];
 // copie "instanziate": una chiamata di disegno per pezzo del modello, qualunque sia il numero di copie
 function scatter(name, items, opt = {}) {
@@ -1015,16 +1134,16 @@ function streetLife() {
   street.glowMats = [haloMat, poolMat];
   // davanti al palazzo: siepi lungo il podio, leccio, cartello di divieto, panchine sulla piazzetta, cassonetti di lato
   const place = (name, x, z, r = 0, y = 0.016, s = 1) => { if (!MODELS[name]) return; const m = MODELS[name].clone(); m.position.set(x, y, z); m.rotation.y = r; m.scale.setScalar(s); m.traverse((o) => (o.castShadow = o.receiveShadow = !!o.isMesh)); T.add(m); return m; };
-  for (const x of [-15.3, -12.1, -8.9, 8.9, 12.1, 15.3]) place("est_siepe", x, 11.7, 0);
-  place("est_leccio", 6.2, 12.9, 0.6, 0.016, 1.05);
-  place("est_divieto", 4.3, 12.2, 0.15);
+  for (const z of [-8, -4.8, -1.6, 1.6, 4.8, 8]) place("est_siepe", -15, z, Math.PI / 2);
+  place("est_leccio", -11.5, 14.6, 0.6, 0.016, 1.05);
+  place("est_divieto", 8.6, 18.6, 0.15);
   place("est_panchina", -6.6, 15.6, Math.PI / 2); place("est_panchina", 6.6, 15.9, -Math.PI / 2);
-  place("est_cassonetti", -17.8, -2.5, Math.PI / 2);
-  // sul podio: citofono davanti alla porta dell'androne, la pianta sotto il portico, due scooter accanto alla ringhiera
-  place("est_citofono", 1.55, 5.95, 0, PODIUM);
+  place("est_cassonetti", -18.6, -2.5, Math.PI / 2);
+  // citofono e pianta sul pianerottolo del portone, una pianta sotto il portico, due scooter in fondo
+  place("est_citofono", 3.0, 2.3, 0, G0); place("vaso_grande", 2.95, 4.05, 0, G0, 1.2);
   place("vaso_grande", -2.7, 7.0, 0, PODIUM, 1.7);
-  place("est_scooter", 4.6, 9.3, 0.2, PODIUM); place("est_scooter", 5.5, 9.2, -0.1, PODIUM);
-  // ringhiera sul bordo del podio (muretto incassato, si vedono copertina e sbarre), aperta solo sugli scalini
+  place("est_scooter", -11.2, 8.9, 0.2, PODIUM); place("est_scooter", -10.3, 8.8, -0.1, PODIUM);
+  // ringhiera sul bordo del podio (muretto incassato, si vedono copertina e sbarre) dove non ci sono gli scalini: dietro e a sinistra
   const PW = HX + 0.8, PD = HZ + 0.8, rails = [], farG = [], run = (ax, az, bx, bz) => {
     const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 2)), r = Math.abs(bz - az) > Math.abs(bx - ax) ? Math.PI / 2 : 0;
     for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, p = T.localToWorld(new THREE.Vector3(ax + (bx - ax) * t, 0, az + (bz - az) * t)); rails.push({ x: p.x, z: p.z, y: PODIUM - 0.55, r: r + ROT, sx: len / n / 2 }); } // moduli da 2 m accorciati quanto basta per non accavallarsi
@@ -1032,7 +1151,7 @@ function streetLife() {
     g.rotateY(r); g.translate((ax + bx) / 2, PODIUM + 0.53, (az + bz) / 2); farG.push(g);
   };
   const e = 0.165; // il muretto (spesso 30 cm) resta 1,5 cm dentro il bordo del podio: a filo, le due facce lampeggerebbero
-  run(-PW, PD - e, -3.6, PD - e); run(3.6, PD - e, PW, PD - e); run(-PW, -PD + e, PW, -PD + e); run(-PW + e, -PD, -PW + e, PD); run(PW - e, -PD, PW - e, PD);
+  run(-PW, -PD + e, PW, -PD + e); run(-PW + e, -PD, -PW + e, PD);
   const metal = scatter("est_ringhiera", rails).filter((m) => m.material.name === "nero_metallo");
   // da lontano le sbarre (2 cm) sono più sottili di un pixel e sfarfallano: al loro posto un pannello con la ringhiera disegnata,
   // che la scheda grafica sfuma in modo uniforme. Si scambiano in base alla distanza (railLod, nel ciclo di disegno)
@@ -1179,7 +1298,11 @@ function showBuilding() {
 }
 const APT_C = { A: [-6.5, 4.8], B: [6.5, 4.8], C: [-6.5, -4.8], D: [6.5, -4.8] }; // centro di ogni appartamento
 let curApt = null;
+// gli interni finiscono di prepararsi durante l'arrivo; chi clicca prima aspetta qui e parte appena sono pronti
+const inner = { ready: false, want: null, done: null }; inner.wait = new Promise((r) => (inner.done = r));
+function waitInside(then) { inner.want = then; SLICE = 40; ui.hint.style.visibility = ""; ui.hint.classList.remove("gone"); clearTimeout(hintT); ui.hint.textContent = "Preparo gli appartamenti…"; }
 function showPlan(i, exit) {
+  if (!inner.ready) return waitInside(() => showPlan(i, exit));
   mode = "plan"; curApt = null; shadowDirty = true; cur = floors[i]; if (!cur.inside) buildInside(cur);
   floors.forEach((f) => { f.shell.visible = f.i < i; if (f.inside) f.inside.visible = f.i === i; });
   cur.labels.forEach((l) => (l.visible = true)); cur.ceil.visible = false; cur.lamp.intensity = 0;
@@ -1244,6 +1367,8 @@ function openView(f, rm, x, z, d) {
   let best = a0, bestS = -1; for (let k = -10; k <= 10; k++) { const a = a0 + k * 0.14, s = Math.min(free(a), free(a - 0.25), free(a + 0.25)) + free(a) * 0.5 - Math.abs(k) * 0.06; if (s > bestS) { bestS = s; best = a; } }
   return new THREE.Vector3(Math.sin(best), 0, Math.cos(best));
 }
+// ambienti con un punto di vista scelto a mano: [x, z, sguardo x, sguardo z]; `out` = uscendo a piedi dall'androne, `hall` = entrando dal portone (oltre le ante aperte)
+const VIEWS = { scala: [-1.98, 3.0, 1, 0.1], portico: [5.9, 4.05, -0.5, -0.86], out: [4.7, 3.3, 1, 0.3], hall: [2.9, 0.2, -1, -0.3] };
 function showRoom(rm) {
   mode = "room";
   const [x0, z0, x1, z1] = rm.r, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, eyeY = cur.y + 0.1 + 1.6;
@@ -1253,7 +1378,7 @@ function showRoom(rm) {
   // occhio arretrato rispetto al centro, così si vede la stanza davanti a sé
   const clamp = (v, a, b) => Math.min(b - 0.35, Math.max(a + 0.35, v));
   const px = clamp(cx - fw.x * (x1 - x0) * 0.4, x0, x1), pz = clamp(cz - fw.z * (z1 - z0) * 0.4, z0, z1);
-  const [ex, ez] = freeSpot(cur, rm, px, pz, eyeY, fw); fw.copy(openView(cur, rm, ex, ez, fw));
+  const V = VIEWS[rm.t], [ex, ez] = V || freeSpot(cur, rm, px, pz, eyeY, fw); fw.copy(V ? new THREE.Vector3(V[2], 0, V[3]).normalize() : openView(cur, rm, ex, ez, fw));
   const eye = W(ex, eyeY, ez), look = W(ex + fw.x * 0.1, eyeY - 0.02, ez + fw.z * 0.1), above = W(ex, cur.y, ez);
   // 1) sopra la stanza (stessa rotazione), 2) giù dentro, 3) solo allora si chiude il soffitto
   const up = new THREE.Vector3(0, 1, 0), f = cur, ceilM = f.ceil.material;
@@ -1352,10 +1477,10 @@ function walkTo(lk) {
   const n = lk.o === "v" ? new THREE.Vector3(Math.sign((x0 + x1) / 2 - lk.x), 0, 0) : new THREE.Vector3(0, 0, Math.sign((z0 + z1) / 2 - lk.z));
   const cl = (v, a, b) => Math.min(b - 0.35, Math.max(a + 0.35, v));
   const lift = to.t === "ascensori"; // in cabina: si entra e ci si gira verso le porte
-  const [ex, ez] = lift ? [lk.x, -3.15] : freeSpot(f, to, cl(lk.x + n.x * 1.4, x0, x1), cl(lk.z + n.z * 1.4, z0, z1), eyeY, n);
+  const V = VIEWS[to.t === "portico" ? "out" : curRoom?.t === "portico" ? "hall" : to.t], [ex, ez] = lift ? [lk.x, -3.15] : V || freeSpot(f, to, cl(lk.x + n.x * 1.4, x0, x1), cl(lk.z + n.z * 1.4, z0, z1), eyeY, n);
   const start = camera.position.clone(); controls.target.copy(start.clone().addScaledVector(controls.target.clone().sub(start).normalize(), 3));
   // sguardo: un po' verso il centro della stanza, così la si vede in diagonale (non dritti contro un mobile)
-  const toC = new THREE.Vector3((x0 + x1) / 2 - ex, 0, (z0 + z1) / 2 - ez), d0 = lift ? new THREE.Vector3(0, 0, 1) : toC.length() > 0.6 ? n.clone().multiplyScalar(0.45).add(toC.normalize().multiplyScalar(0.55)).normalize() : n.clone(), d = lift || to.t === "loggia" ? d0 : openView(f, to, ex, ez, d0);
+  const toC = new THREE.Vector3((x0 + x1) / 2 - ex, 0, (z0 + z1) / 2 - ez), d0 = lift ? new THREE.Vector3(0, 0, 1) : V ? new THREE.Vector3(V[2], 0, V[3]).normalize() : toC.length() > 0.6 ? n.clone().multiplyScalar(0.45).add(toC.normalize().multiplyScalar(0.55)).normalize() : n.clone(), d = lift || V || to.t === "loggia" ? d0 : openView(f, to, ex, ez, d0);
   const D = (k, y) => W(lk.x + n.x * k, y, lk.z + n.z * k), eye = W(ex, eyeY, ez), look = W(ex + d.x * 0.1, eyeY - 0.02, ez + d.z * 0.1);
   const lamp0 = f.lamp.position.clone(), lamp1 = new THREE.Vector3((x0 + x1) / 2, 2.5, (z0 + z1) / 2);
   clearHotspots(); curRoom = to; curApt = to.apt || null;
@@ -1463,6 +1588,7 @@ async function runTour() {
   try {
     if (mode !== "building") await step(showBuilding);
     await pan(2600, 5);
+    if (!inner.ready) { waitInside(null); await inner.wait; }
     await step(() => showPlan(SALE.floor)); await wait(700);
     await step(() => showApt(SALE.apt)); await wait(1800);
     const R = (t) => cur.pick.map((m) => m.userData.room).find((r) => r.apt === SALE.apt && r.t === t);
@@ -1523,13 +1649,14 @@ addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; cam
 // si arriva a piedi dal marciapiede
 // poi la camera sale lungo la facciata fino alla vista di tutto il palazzo. Un clic (o "Salta") lo interrompe.
 let intro = false; const skipBtn = document.getElementById("skip");
+function introStart() { camera.position.copy(W(1, 1.65, 20)); controls.target.copy(W(9, 2.3, 7)); camera.fov = 60; camera.near = nearFor(camera.position.distanceTo(controls.target)); camera.updateProjectionMatrix(); camera.lookAt(controls.target); camera.updateMatrixWorld(); }
 function runIntro() {
   intro = true; skipBtn.style.display = "block"; ui.hint.style.visibility = "hidden"; tourBtn.style.display = "none";
-  camera.position.copy(W(-11, 1.65, 20.3)); controls.target.copy(W(-1, 2.6, 8)); camera.fov = 60; camera.updateProjectionMatrix();
+  introStart();
   const tg = new THREE.Vector3(0, 24, 0), dl = new THREE.Vector3(0.8, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), ROT), end = orbitPos(tg, 135, 1.26, Math.atan2(dl.x, dl.z));
-  flyTo(W(0.6, 1.65, 16.4), W(0, 3.6, 5.5), 3.8, () => {
+  flyTo(W(16.6, 1.65, 11.6), W(5, 2.5, 2.6), 3.8, () => {
     if (!intro) return;
-    flyTo(end, tg, 5.4, endIntro, 45, { pc: [W(0.8, 6, 25), end.clone().lerp(W(10, 40, 40), 0.5)], tc: [W(0, 12, 5), W(0, 22, 2)], easing: easeSine });
+    flyTo(end, tg, 5.4, endIntro, 45, { pc: [W(21, 6, 18), end.clone().lerp(W(10, 40, 40), 0.5)], tc: [W(3, 11, 2), W(0, 22, 1)], easing: easeSine });
   }, 60, { easing: easeSine });
 }
 function endIntro() { intro = false; skipBtn.style.display = "none"; ui.hint.style.visibility = ""; setControls("building"); syncUI(); }
@@ -1541,27 +1668,61 @@ renderer.domElement.addEventListener("pointerdown", skipIntro);
 T.updateMatrixWorld(true);
 camera.position.copy(W(0, 26, 0).add(new THREE.Vector3(-110, 30, 70))); controls.target.set(0, 24, 0); setControls("building");
 groundBase(); setHour(todHour);
-Promise.all([loadContext().catch((e) => console.warn("Quartiere non caricato", e)), loadModels().catch((e) => console.warn("Arredi non caricati", e))])
-  .then(() => { try { farScenery(); } catch (e) { console.warn("Orizzonte non creato", e); } try { streetLife(); setHour(todHour); } catch (e) { console.warn("Vita di strada non creata", e); } })
-  .then(() => { try { warmUp(); } catch (e) { console.warn("Preparazione non riuscita", e); } })
-  .finally(() => { const el = document.getElementById("loading"); el.style.opacity = 0; setTimeout(() => el.remove(), 500); syncUI(); runIntro(); });
+progress(0.4, "Preparo il quartiere…");
+let live = false; // si comincia a disegnare solo quando tutto ciò che si vede da fuori è pronto
+const attempt = async (what, fn) => { try { await fn(); } catch (e) { console.warn(what + ":", e); } };
+const insideFiles = []; // gli arredi iniziano a scaricarsi appena è arrivato ciò che serve subito
+(async () => {
+  const files = grab(OUTSIDE); let k = 0;
+  Promise.all(files.map((f) => f[1])).then(() => insideFiles.push(...grab(INSIDE)));
+  await Promise.all([attempt("Quartiere non caricato", loadContext), attempt("Modelli non caricati", () => loadModels(files, () => progress(0.4 + (++k / files.length) * 0.25)))]);
+  await breath(); await attempt("Vita di strada non creata", () => { streetLife(); setHour(todHour); });
+  progress(0.68, "Accendo le luci…"); introStart();
+  await attempt("Preparazione non riuscita", async () => {
+    await compileAll([scene], (p) => progress(0.68 + p * 0.22)); await frame();
+    draw(0); progress(0.96); await frame(); draw(0); // primo disegno (caricamento nella scheda grafica) dietro la schermata
+  });
+  progress(1); await frame(); live = true; clock.getDelta(); syncUI(); runIntro(); slice = performance.now(); SLICE = 5;
+  const el = document.getElementById("loading"); el.classList.add("via"); setTimeout(() => el.remove(), 550);
+  await wait(600); await attempt("Interni non pronti", prepareInside);
+  inner.ready = true; inner.done(); const f = inner.want; inner.want = null; if (f) whenReady(f);
+  SLICE = 5; for (const fl of floors) if (!fl.inside) await piano(insideSteps(fl)); // gli altri piani, senza fretta
+})();
+// prepara i materiali di questi oggetti senza bloccare: la scheda grafica li compila per conto suo, qui si aspetta che abbia finito
+async function compileAll(roots, onStep) {
+  const seen = new Set(), list = []; for (const r of roots) r.traverse((o) => { if (!o.material) return; const key = [].concat(o.material).map((m) => m.uuid).join() + !!o.isInstancedMesh + !!o.instanceColor + o.receiveShadow; if (!seen.has(key)) { seen.add(key); list.push(o); } });
+  outLamp.visible = true; const kids = new Map(); let k = 0;
+  for (const o of list) { kids.set(o, o.children); o.children = []; try { renderer.compile(o, camera, scene); } finally { o.children = kids.get(o); } onStep?.((++k / list.length) * 0.6); await breath(); }
+  const progs = renderer.info.programs, t0 = performance.now(); let left;
+  while ((left = progs.filter((p) => !p.isReady()).length) && performance.now() - t0 < 20000) { onStep?.(0.6 + 0.4 * (1 - left / progs.length)); await wait(30); }
+}
+// tutto ciò che al primo clic bloccherebbe la pagina: arredi, piani, orizzonte, materiali e caricamento nella scheda grafica
+async function prepareInside() {
+  while (!insideFiles.length) await wait(50);
+  await loadModels(insideFiles);
+  await attempt("Orizzonte non creato", () => piano(farScenery())); applyTod(todNow);
+  const main = [floors[SALE.floor], floors[0]]; for (const f of main) if (!f.inside) await piano(insideSteps(f));
+  const roots = [...main.map((f) => f.inside), horizon]; await compileAll(roots);
+  for (const r of roots) {
+    let pack = [], n = 0; const all = []; r.traverse((o) => o.geometry && o.material && all.push(o));
+    for (const o of all) { pack.push(o); n += o.geometry.attributes.position?.count || 0; if (n > 25000 || pack.length > 25 || o === all[all.length - 1]) { const p = pack; pack = []; n = 0; await new Promise((done) => warm.push([r, p, done])); } }
+  }
+}
+// carica qualche pezzo alla volta nella scheda grafica disegnandolo in un solo pixel, subito prima del fotogramma vero (che lo ricopre)
+const warm = [], warmCam = camera.clone(); warmCam.layers.set(1);
+function warmStep([root, list, done]) {
+  const was = list.map((o) => [o, o.visible, o.frustumCulled]), up = new Map(), lights = []; scene.traverse((o) => o.isLight && lights.push(o));
+  for (const o of list) { o.layers.enable(1); o.frustumCulled = false; for (let p = o; p && p !== scene; p = p.parent) { if (!up.has(p)) up.set(p, p.visible); p.visible = true; } }
+  lights.forEach((l) => l.layers.enable(1)); outLamp.visible = root === horizon; const o1 = sky.visible; sky.visible = false;
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); try { renderer.render(scene, warmCam); } finally { renderer.setScissorTest(false); }
+  sky.visible = o1; up.forEach((v, o) => (o.visible = v)); was.forEach(([o, v, c]) => { o.visible = v; o.frustumCulled = c; o.layers.disable(1); }); done();
+}
 // dentro una stanza si disegna in due passaggi: prima la città (senza la luce di casa, con la profondità adatta alle distanze),
 // poi l'interno sopra. Così di notte fuori resta buio e dalle finestre aperte non sfarfalla nulla.
-// tutto ciò che al primo clic bloccava la pagina (costruzione dei piani, texture e shader da caricare) si fa durante il caricamento
-function warmUp() {
-  floors.forEach((f) => f.inside || buildInside(f));
-  const free = [], all = (root) => root.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; free.push(o); } });
-  all(scene); const p = camera.position.clone(), t = controls.target.clone(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
-  for (const i of [0, SALE.floor]) {
-    const f = cur = floors[i]; mode = "plan"; f.inside.visible = true; f.ceil.visible = true; camera.position.copy(W(0, f.y + 30, 1)); camera.lookAt(W(0, f.y, 0));
-    for (const tr of [true, false]) { f.ceil.material.transparent = tr; outFill = fill.intensity; draw(0); mode = "room"; draw(0); mode = "plan"; }
-    f.inside.visible = f.ceil.visible = false;
-  }
-  renderer.setScissorTest(false); free.forEach((o) => (o.frustumCulled = true)); cur = null; mode = "building"; outFill = 0; shadowDirty = true; camera.position.copy(p); controls.target.copy(t);
-}
 let outFill = 0; const outLamp = new THREE.PointLight(0, 0); outLamp.visible = false; scene.add(outLamp); // luce spenta: tiene uguale il numero di luci nei due passaggi
 function draw(dt) {
   outFill += ((mode === "room" ? 0 : fill.intensity) - outFill) * Math.min(1, dt * 4);
+  outLamp.visible = !(cur && cur.inside); // sempre una luce di casa in tutto: se il numero cambiasse, i materiali andrebbero ricompilati
   const sh = shadowDirty; shadowDirty = false; if (sh) renderer.shadowMap.needsUpdate = true;
   if (!cur || !cur.inside || (mode !== "room" && Math.abs(outFill - fill.intensity) < 0.02)) return renderer.render(scene, camera);
   const inside = cur.inside, near = camera.near, inFill = fill.intensity;
@@ -1578,6 +1739,7 @@ function draw(dt) {
 }
 const SHARP = PHONE ? Math.min(devicePixelRatio, 1.3) : 1; let slow = 0; const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
+  if (!live) return;
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
   // scheda grafica in affanno per un secondo di fila: si abbassa un po' la risoluzione (mai sotto SHARP)
   slow = raw > (PHONE ? 0.037 : 0.023) && raw < 0.2 ? slow + 1 : Math.max(0, slow - 2);
@@ -1598,11 +1760,13 @@ renderer.setAnimationLoop(() => {
   // durante un volo la camera segue solo il percorso: i limiti di OrbitControls (distanza min/max) la deformerebbero
   if (tween) camera.lookAt(controls.target); else controls.update();
   if (street.railLod) street.railLod(camera.position.length());
+  if (cur?.above) cur.above.visible = cur.ceil.visible && cur.ceil.material.opacity > 0.02; // scala oltre il soffitto: solo da dentro
   const near = nearFor(camera.position.distanceTo(controls.target)); if (Math.abs(near - camera.near) > camera.near * 0.02) { camera.near = near; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
+  if (warm.length) warmStep(warm.shift());
   draw(dt);
 });
-window.__app = { MODELS, scene, THREE, renderer, nearFor, street, camera, controls, setTod, setHour, skipIntro, T, W, walkTo, roomLinks, elevatorTo, get curRoom() { return curRoom; }, get cur() { return cur; }, showPlan, showApt, showRoom, showBuilding, floors, floorPlan, get mode() { return mode; } };
+window.__app = { MODELS, inner, scene, THREE, renderer, nearFor, street, camera, controls, setTod, setHour, skipIntro, T, W, walkTo, roomLinks, elevatorTo, get curRoom() { return curRoom; }, get cur() { return cur; }, showPlan, showApt, showRoom, showBuilding, floors, floorPlan, get mode() { return mode; } };
 </script>
 </body>
 </html>
