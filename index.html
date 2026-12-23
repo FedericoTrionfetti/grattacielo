@@ -273,11 +273,10 @@ let estS = 77; const eR = () => ((estS = (estS * 16807) % 2147483647) / 21474836
 const riq = (g, f, ...r) => { g.fillStyle = f; g.fillRect(...r); };
 const estGrana = (g, n, k, f) => { for (; k--;) { riq(g, k % 2 ? `rgba(40,34,26,${f})` : `rgba(255,255,255,${f * 1.4})`, eR() * n, eR() * n, 1.5, 1.5); } };
 const estMacchie = (g, n, k, f) => { for (; k--;) { const r = n * (0.05 + eR() * 0.16), x = eR() * n, y = eR() * n; for (const a of [-n, 0, n]) for (const b of [-n, 0, n]) { if (x + a < -r || x + a > n + r || y + b < -r || y + b > n + r) continue; const gr = g.createRadialGradient(x + a, y + b, 0, x + a, y + b, r); gr.addColorStop(0, `rgba(${k % 2 ? "50,46,36" : "255,250,225"},${f})`); gr.addColorStop(1, "rgba(128,120,100,0)"); riq(g, gr, x + a - r, y + b - r, r * 2, r * 2); } } };
-const texGrata = canvasTex(128, 128, (g) => { // blocchi in cotto da 25 cm, con lo spessore disegnato
-  riq(g, "#c08a70", 0, 0, 128, 128);
-  const foro = (r, dy) => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.beginPath(); g.arc(64 + a * 21, 64 + b * 21 + dy, r, 0, 7); g.fill(); } g.fillRect(48, 48 + dy, 32, 32); };
-  riq(g, "#6d3f30", 0, 0, 128, 3); g.fillRect(0, 0, 3, 128); g.fillStyle = "#e0b296"; foro(31, 1); g.fillStyle = "#74422f"; foro(27, -2); g.globalCompositeOperation = "destination-out"; foro(25, 1);
-}, [14, 6]);
+// grata vista da lontano: gli stessi mattoncini disegnati (colore a parte dalla trasparenza, altrimenti rimpicciolendo i fori la scuriscono)
+const foroGrata = (g, r, dy) => { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.beginPath(); g.arc(64 + a * 21, 64 + b * 21 + dy, r, 0, 7); g.fill(); } g.fillRect(48, 48 + dy, 32, 32); };
+const texGrata = canvasTex(128, 128, (g) => { riq(g, "#fff", 0, 0, 128, 128); g.fillStyle = "#cdcdcd"; g.fillRect(0, 0, 128, 3); g.fillRect(0, 0, 3, 128); g.fillRect(0, 125, 128, 3); g.fillRect(125, 0, 3, 128); foroGrata(g, 26, 0); }, [14, 6]);
+const texFori = canvasTex(128, 128, (g) => { riq(g, "#fff", 0, 0, 128, 128); g.fillStyle = "#000"; foroGrata(g, 25, 1); }, [14, 6]);
 const texFloral = canvasTex(256,256, (g, w, h) => { // rametti minuti su fondo panna (piumino della cameretta)
   g.fillStyle = "#f3ece1"; g.fillRect(0,0, w, h);
   for (let i = 0; i < 16; i++) { for (let k = 0; k < 5; k++) { const e = k ? (k & 1 ? 1 : -1) : 0; g.fillStyle = e ? "#a3ae93" : "#cf948a"; g.beginPath(); g.ellipse(32 + (i % 4) * 64 + (i & 4 ? 14 : -14) + e * 5,28 + (i >> 2) * 64 + k * 5,5.3, e ? 2.2 : 5, e * -.6,0,7); g.fill(); } }
@@ -438,13 +437,13 @@ const mats = {
   white: M(0xeeebe5, { map: texPanels }), slab: M(0xdedad2), pillar: M(0xc0beb4, { roughness: 0.8, map: texPanels }),
   pane: M(0xffffff, { map: texVetro, roughness: 0.14 }), est: M(0xffffff, { map: texEst, vertexColors: true, roughness: 0.82 }), foglie: M(0xffffff, { map: texFoglie, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide }), parapetto: M(0xa9c4c4, { transparent: true, opacity: 0.34, roughness: 0.08, depthWrite: false, side: THREE.DoubleSide }),
   glass: M(0x8fb0c0, { transparent: true, opacity: 0.45, metalness: 0.2, roughness: 0.1 }),
-  grata: M(0xffffff, { map: texGrata, alphaTest: 0.5, side: THREE.DoubleSide }), screen: M(0xffffff, { map: texScreen }),
+  grata: M(0xffffff, { map: texGrata, alphaMap: texFori, roughness: 0.9, alphaTest: 0.5, side: THREE.DoubleSide }), screen: M(0xffffff, { map: texScreen }),
   winGlass: M(0x34444f, { roughness: 0.2 }),
   shop: M(0xffffff, { map: texLobby, emissiveMap: texLobby, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }), // vetrata del portico (di notte illuminata da dentro)
 };
 mats.shop.userData.emis = 0xffd9a0;
 const unglow = (m) => m.emissive.setHex(m.userData.emis || 0); // fine evidenziazione: torna il colore proprio (le vetrate di notte sono accese)
-mats.grata.color.setHex(0xb08a7c); // cotto più spento
+mats.grata.color.setHSL(0.036, 0.49, 0.39); // lo stesso cotto dei mattoncini veri (grateVere)
 // bordi sfumati per fori e foglie; la trasparenza del canvas resta 1, se no traspare lo sfondo della pagina
 for (const m of [mats.grata, mats.foglie]) Object.assign(m, { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
 // finestre che si accendono la sera: A già al tramonto, B e C (luce fredda della TV) solo di notte
@@ -610,7 +609,7 @@ let geoGrate; const grateVere = () => {
     for (const b of BAYS) if (b.kind === "grata") {
       const w = b.x1 - b.x0; K.at((b.x0 + b.x1) / 2, 0, b.side * 7.75, b.side > 0 ? 0 : Math.PI);
       for (let i = 0; i < 14; i++) for (let k = 0; k < 6; k++) {
-        const x = -w / 2 + (i + 0.5) * w / 14, y = 0.325 + k * 0.25, z = 2.075; col.setHSL(0.03 + caso() * 0.012, 0.36 + caso() * 0.08, 0.4 + caso() * 0.08); const buio = col.clone().multiplyScalar(0.62);
+        const x = -w / 2 + (i + 0.5) * w / 14, y = 0.325 + k * 0.25, z = 1.805; col.setHSL(0.03 + caso() * 0.012, 0.45 + caso() * 0.08, 0.35 + caso() * 0.08); const buio = col.clone().multiplyScalar(0.62);
         for (const f of [1, -1]) {
           const p = (u, v, o = d) => [x + u * f, y + v, z + f * o];
           for (let n = 0; n < N; n++) { const [a, c, e, g] = giro[n], [a2, c2, e2, g2] = giro[n + 1]; K.quad(p(a, c), p(e, g), p(e2, g2), p(a2, c2), col, undefined, [0, 0, f]); }
@@ -630,7 +629,7 @@ const grate = [], grataP = new THREE.Vector3(), grataLod = () => {
   for (const g of grate) { const near = Math.hypot(dx, dz, p.y - g.y) < max; if (near === g.vera.visible) continue; g.vera.visible = near; g.piatta.visible = !near; if (!PHONE) shadowDirty = true; }
 };
 function estBalcone(K, A, V, Q, b) {
-  const w = b.x1 - b.x0, h = w / 2, F = 2.1; for (const k of [K, A, V, Q]) k.at((b.x0 + b.x1) / 2, 0, b.side * 7.75, b.side > 0 ? 0 : Math.PI);
+  const w = b.x1 - b.x0, h = w / 2, F = b.kind === "grata" ? 1.83 : 2.1; /* la grata sta tra i due muri, che finiscono a 1,8 */ for (const k of [K, A, V, Q]) k.at((b.x0 + b.x1) / 2, 0, b.side * 7.75, b.side > 0 ? 0 : Math.PI);
   K.suolo(-h, F - 0.1, h, 0, 0.16, 0xb3988a).suolo(-h, 0, h, F - 0.1, 0, 0xd9d5cc).smusso(w, 0.25, 0.14, 0, -0.05, F - 0.03, 0xe6e2d9, 0.035);
   if (b.kind === "grata") {
     for (const z of [F + 0.02, F - 0.07]) Q.lastra(-h, 0.2, h, 1.7, z, 0xffffff, [0, 0, 1, 1]);
@@ -810,6 +809,7 @@ for (let i = 0; i < FLOORS; i++) {
   const hit = new THREE.Mesh(estVolume ||= extrudeFoot(h), new THREE.MeshBasicMaterial()); hit.position.y = y; hit.visible = false; hit.userData.floor = i; shell.add(hit); // per il mouse
   if (i === 1) { // marcapiano sopra il portico: il primo piano sporge sul piano terra arretrato
     const sotto = texPortico.clone(); sotto.repeat.set(0.1, 0.1); const band = new THREE.Mesh(extrudeFoot(0.5), [M(0xf1ede4, { map: sotto, shadowSide: THREE.DoubleSide }), mats.white]); /* anche la faccia di sopra fa ombra: altrimenti il sole filtra a dentini in cima ai muri */ band.scale.set(1.012, 1, 1.016); band.position.y = y - 0.12; band.castShadow = true; shell.add(band);
+    for (const b of BAYS) { const q = new THREE.Shape(), z = [-b.side * 7.7, -b.side * 9.55]; q.moveTo(b.x0, z[0]); q.lineTo(b.x1, z[0]); q.lineTo(b.x1, z[1]); q.lineTo(b.x0, z[1]); q.closePath(); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(q, { depth: 0.1, bevelEnabled: false }).rotateX(-Math.PI / 2), band.material); m.receiveShadow = true; band.add(m); } // sotto i balconi il soffitto del portico continua: prima restava un incavo con i bordi bianchi
   }
   shell.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = -0.01 * (i + 1); }); // i piani alti per primi: coprono quelli sotto, che così non costano. Solo sui pezzi, mai sul gruppo: un gruppo con ordine negativo passa prima di tutto il resto e le strade gli finiscono sopra
   T.add(shell);
@@ -1047,7 +1047,10 @@ function* insideSteps(f) {
     const L = lucLeaves(caseMat, wm.metal); for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const q = L.clone(); q.scale.set(sx, 1, sz); G.add(q); } yield;
   }
   // balconi del piano visti in pianta
-  if (f.i > 0) for (const b of BAYS) { const w = b.x1 - b.x0; box(w, 0.1, 1.8, mats.slab, (b.x0 + b.x1) / 2, 0, b.side * 8.65, G); if (b.kind === "grata") box(w, 0.07, 0.17, M(0xa8604a), (b.x0 + b.x1) / 2, 1.68, b.side * 9.825, G); else box(w, 1.0, 0.04, b.kind === "glass" ? mats.glass : mats.screen, (b.x0 + b.x1) / 2, 0.1, b.side * 9.5, G); }
+  if (f.i > 0) for (const b of BAYS) { const w = b.x1 - b.x0; const xm = (b.x0 + b.x1) / 2, gr = b.kind === "grata"; box(w, gr ? 0.085 : 0.1, gr ? 1.87 : 1.8, mats.slab, xm, 0, b.side * (gr ? 8.685 : 8.65), G); if (gr) { // loggia: piastrelle, cordolo chiaro sotto i mattoncini e copertina in cotto
+      const g = new THREE.PlaneGeometry(w, 1.76).rotateX(-Math.PI / 2), uv = g.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, uv.getX(k) * w, uv.getY(k) * 1.76);
+      const p = new THREE.Mesh(g, M(0xe2d3c0, { map: texGres, roughness: 0.5 })); p.position.set(xm, 0.1, b.side * 8.62); p.receiveShadow = true; G.add(p);
+      box(w, 0.12, 0.14, M(0xe6e2d9), xm, 0.08, b.side * 9.555, G); box(w, 0.07, 0.17, M(0xa8604a), xm, 1.68, b.side * 9.555, G); } else box(w, 1.0, 0.04, b.kind === "glass" ? mats.glass : mats.screen, (b.x0 + b.x1) / 2, 0.1, b.side * 9.5, G); }
   if (f.i > 0) for (const x of [-5, 5]) for (const z of [-8.65, 8.65]) box(1.98, WALL_H + 0.1, 1.8, mats.white, x, 0, z, G); // spalle piene tra un balcone e l'altro
   yield* addFurniture(G, f.i, rooms);
   // termosifoni sotto le finestre, solo dove non c'è già un mobile
