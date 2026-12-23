@@ -72,13 +72,14 @@
   #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left); pointer-events: none; }
   #bar > * { position: static; transform: none; } #bar button { pointer-events: auto; }
   #bar #hint { font-size: 13px; padding: 8px 14px; transition: opacity .5s; } #bar #hint.gone { opacity: 0; }
-  #bar #tour, #bar #skip { height: 48px; padding: 0 24px; font-size: 16px; margin-bottom: 2px; }
+  #bar #tour, #bar #skip { height: 34px; padding: 0 14px; font-size: 13px; border-radius: 11px; }
   #dock, #bar #floors { background: none; box-shadow: none; border-radius: 0; display: flex; flex-direction: row; gap: 8px; max-width: 100%; box-sizing: border-box; padding: 2px 12px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; touch-action: pan-x; } #dock::-webkit-scrollbar, #floors::-webkit-scrollbar { display: none; }
-  #dock button { flex: none; height: 46px; border: 0; border-radius: 14px; padding: 0 16px; background: var(--paper); color: var(--ink); font-weight: 600; font-size: 14px; line-height: 1.15; box-shadow: var(--shade); } #dock button small { display: block; font-size: 11px; font-weight: 600; color: var(--soft); }
+  #dock button { flex: none; height: 40px; border: 0; border-radius: 12px; padding: 0 13px; background: var(--paper); color: var(--ink); font-weight: 600; font-size: 13px; line-height: 1.15; box-shadow: var(--shade); } #dock button small { display: block; font-size: 10.5px; font-weight: 600; color: var(--soft); }
   #dock button.sale { background: var(--brick); color: #fff; } #dock button.sale small { color: #ffe1db; } #dock button:active, #bar #floors button:active { background: var(--ink); color: #fff; } #dock.wait { visibility: hidden; }
-  #bar #floors { gap: 6px; } #bar #floors button { flex: none; width: 44px; height: 42px; border-radius: 12px; font-size: 15px; background: var(--paper); box-shadow: 0 1px 4px rgba(30,25,18,.16); } #bar #floors button.on { background: var(--ink); } #bar #floors button.sale::after { right: 4px; top: 4px; }
+  /* piani: una striscia sola e sottile, non quindici tasti staccati */
+  #bar #floors { gap: 0; padding: 3px; width: calc(100% - 16px); max-width: 460px; background: var(--paper); border-radius: 12px; box-shadow: var(--shade); } #bar #floors button { flex: 1 1 0; min-width: 0; width: auto; padding: 0; height: 32px; border-radius: 9px; font-size: 13px; } #bar #floors button.on { background: var(--ink); } #bar #floors button.sale::after { right: 2px; top: 3px; width: 5px; height: 5px; }
   #bar #info { max-width: calc(100% - 24px); box-sizing: border-box; background: rgba(255,255,255,.72); padding: 3px 10px; font-size: 10px; pointer-events: auto; text-align: center; } #bar #info.open { background: #fff; padding: 10px 14px; font-size: 13px; text-align: left; }
-  @media (orientation: landscape) { #bar { gap: 5px; } #bar #hint { padding: 5px 12px; font-size: 12px; } #bar #tour, #bar #skip { height: 42px; } #dock button { height: 42px; } #bar #floors button { height: 38px; } }
+  @media (orientation: landscape) { #bar { gap: 5px; } #bar #hint { padding: 5px 12px; font-size: 12px; } #bar #tour, #bar #skip { height: 32px; } #dock button { height: 36px; } #bar #floors button { height: 28px; } }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
@@ -165,37 +166,42 @@ const APT_A = [
 ];
 const DOORS_A = [[-6, 1.6, "v"], [-6, 3.85, "v"], [-10.5, 3.85, "v"], [-10, 4.5, "h"], [-7.75, 4.5, "h"], [-3.9, 4.5, "h"], [-6, 6.1, "v"]];
 // porta di casa di ogni appartamento: distanza dal muro che divide i due lati del palazzo
-const HOME = { A: 1, B: 3.4, C: 0.53, D: 1 };
+const HOME = { A: 3.4, B: 3.4, C: 0.53, D: 1 };
 // parti comuni, come nelle foto: un pianerottolo lungo, l'ascensore in una nicchia tra due porte, la scala a vista in fondo.
 // B e D stanno dietro l'ascensore: tra la loro porta sul pianerottolo e l'ingresso c'è un piccolo vestibolo
 const STAIR_Z = -1.05, NICHE = [0.7, 1.4, "v", 1.68, { open: true, top: 2.4 }], LIFT_DOOR = [0.95, 1.4, "v", 1, { open: true, top: 2.15, link: true, tol: 0.3 }], TO_STAIR = [-0.9, STAIR_Z, "h", 3.2, { open: true }];
+// secondo ascensore, di fronte al primo: tutto specchiato rispetto a MEZZO (x del centro del pianerottolo)
+const MEZZO = -0.9, dirim = (d) => [2 * MEZZO - d[0], ...d.slice(1)], NICHE2 = dirim(NICHE), LIFT_DOOR2 = dirim(LIFT_DOOR), LIFT2 = { n: "Secondo ascensore", t: "ascensori", r: [-4.3, 0.5, -2.75, 2.3] };
 const CORE = [
   { n: "Pianerottolo", t: "core", r: [-2.5, STAIR_Z, 0.7, 4.5] },
   { n: "Scala", t: "scala", r: [-2.5, -4.5, 0.7, STAIR_Z] },
   { n: "Ascensore", t: "ascensori", r: [0.95, 0.5, 2.5, 2.3] },
+  LIFT2,
   { n: "Vestibolo", t: "vestibolo", r: [0.7, 2.3, 2.5, 4.5], apt: "B" },
   { n: "Vestibolo", t: "vestibolo", r: [0.7, -1.6, 2.5, 0.5], apt: "D" },
   { n: "Ripostiglio", t: "vestibolo", r: [0.7, -4.5, 2.5, -1.6], apt: "D" },
 ];
 // porte sul pianerottolo: [x, z, verso dello sguardo di chi le ha davanti]
 const FRONT = [[-2.5, HOME.A, 1], [-2.5, -HOME.C, 1], [0.7, HOME.B, -1], [0.7, -0.25, -1]];
-const DOORS_CORE = [NICHE, LIFT_DOOR, TO_STAIR, [0.7, HOME.B, "v"], [0.7, -0.25, "v"], [1.6, -1.6, "h"]];
+const DOORS_CORE = [NICHE, LIFT_DOOR, NICHE2, LIFT_DOOR2, TO_STAIR, [0.7, HOME.B, "v"], [0.7, -0.25, "v"], [1.6, -1.6, "h"]];
 // piano terra a pilotis: sotto il palazzo è tutto aperto e quasi a livello strada. Si arriva da destra (+x): sei gradini di travertino, con la
 // rampa accanto, portano al pianerottolo aperto; il portone nero è in fondo. L'androne è rialzato di RISE: così da terra al 1° piano c'è lo
 // stesso dislivello degli altri piani.
-const PODIUM = 0.27, RISE = 0.93, G0 = PODIUM + RISE;
+const PODIUM = 0.42, RISE = 0.78, G0 = PODIUM + RISE;
 const PORCH = [0.7, 2.3, 3.8, 5.1]; // pianerottolo aperto davanti al portone
 const GROUND = [
   { n: "Androne", t: "androne", r: [-2.5, STAIR_Z, 0.7, 4.5] },
   { n: "Ingresso", t: "portico", r: PORCH, open: true }, // all'aperto, senza muri suoi
   { n: "Scala", t: "scala", r: [-2.5, -4.5, 0.7, STAIR_Z] },
   { n: "Ascensore", t: "ascensori", r: [0.95, 0.5, 2.5, 2.3] },
-  { n: "Locale contatori", t: "tecnico", r: [-5, 0.6, -2.5, 2.8] },
+  LIFT2,
 ];
 const GATE = [0.7, 3.4, "v", 1.6, { open: true, top: 2.45, link: true }], PANE = [0.7, -0.32, "v", 1.1, { open: true, top: 2.35 }]; // portone; vetrata fissa accanto all'ascensore
-const DOORS_G = [NICHE, LIFT_DOOR, TO_STAIR, GATE, PANE, [-2.5, 1.7, "v"]];
+const DOORS_G = [NICHE, LIFT_DOOR, NICHE2, LIFT_DOOR2, TO_STAIR, GATE, PANE];
 const SHAFT = [-2.5, -4.5, 0.7, STAIR_Z], WELL = [-2.44, -4.44, 0.64, STAIR_Z]; // vano della scala; apertura nei solai
 const SALE = { floor: 10, apt: "C" };
+// nell'appartamento A il vano del secondo ascensore prende un angolo dell'ingresso, che diventa a L: ingresso e corridoio, uniti da un passaggio aperto
+const INGRESSO_A = [{ n: "Ingresso", t: "ingresso", r: [-6, 2.3, -2.5, 4.5] }, { n: "Corridoio", t: "corridoio", r: [-6, 0, -4.3, 2.3] }], VARCO_A = [-5.15, 2.3, "h", 1.82, { open: true, link: true }];
 const APT_COL = { A: 0x2f7de1, B: 0x1f9d63, C: 0xd9452f, D: 0xe39b0b }; // un colore per appartamento
 
 const mir = (r, sx, sz) => { const xs = [r[0] * sx, r[2] * sx].sort((a, b) => a - b), zs = [r[1] * sz, r[3] * sz].sort((a, b) => a - b); return [xs[0], zs[0], xs[1], zs[1]]; };
@@ -203,8 +209,8 @@ function floorPlan(i) {
   if (i === 0) return { rooms: GROUND.map((r) => ({ ...r })), doors: DOORS_G };
   const rooms = CORE.map((r) => ({ ...r })), doors = [...DOORS_CORE];
   [["A", 1, 1], ["B", -1, 1], ["C", 1, -1], ["D", -1, -1]].forEach(([L, sx, sz]) => {
-    APT_A.forEach((r) => rooms.push({ ...r, r: mir(r.r, sx, sz), apt: L }));
-    doors.push([-2.5 * sx, HOME[L] * sz, "v"]); DOORS_A.forEach(([x, z, o]) => doors.push([x * sx, z * sz, o]));
+    (L === "A" ? [...INGRESSO_A, ...APT_A.slice(1)] : APT_A).forEach((r) => rooms.push({ ...r, r: mir(r.r, sx, sz), apt: L }));
+    if (L === "A") doors.push(VARCO_A); doors.push([-2.5 * sx, HOME[L] * sz, "v"]); DOORS_A.forEach(([x, z, o]) => doors.push([x * sx, z * sz, o]));
   });
   return { rooms, doors };
 }
@@ -249,7 +255,7 @@ function exteriorOpenings(rooms, ground) {
         const tm = (s.t0 + s.t1) / 2, cx = ax + (bx - ax) * tm, cz = az + (bz - az) * tm;
         let w = Math.min(len - 0.5, rm.t === "soggiorno" ? 2.2 : rm.t === "bagno" ? 0.8 : 1.3), h = 1.45, y0 = 0.95, kind = "win";
         if (s.bay) { h = 2.3; y0 = 0; kind = "door"; w = Math.min(len - 0.4, rm.t === "soggiorno" ? 2.4 : rm.t === "cucina" ? 1.7 : 1.0); }
-        if (rm.t === "scala" || rm.t === "tecnico" || (s.bay && rm.t === "matrimoniale")) continue; // alla loggia si accede solo dalla cucina: verso la camera c'è un muro pieno
+        if (rm.t === "scala" || (s.bay && rm.t === "matrimoniale")) continue; // alla loggia si accede solo dalla cucina: verso la camera c'è un muro pieno
         out.push({ x: cx, z: cz, nx, nz, w, h, y0, kind, room: rm });
       }
     }
@@ -295,9 +301,9 @@ const texGres = canvasTex(256, 256, (g) => {
   g.fillStyle = "#a79a88"; for (const k of [0, 128]) { g.fillRect(k, 0, 2, 256); g.fillRect(0, k, 256, 2); }
 }, [1 / 0.9, 1 / 0.9]);
 // vetrate dell'androne: telai neri a griglia (un modulo = 1,6 m, 4 specchiature in altezza)
-const lobbyFrames = (g, w, h) => { g.fillStyle = "#16181a"; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7); g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h); for (const y of [64, 128, 192]) g.fillRect(0, y - 3, w, 6); };
-const texLobby = canvasTex(128, 256, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, 40, h); for (const [p, c] of [[0, "#b4c4d0"], [0.5, "#8c979e"], [0.62, "#5a5f60"], [1, "#44484a"]]) gr.addColorStop(p, c); riq(g, gr, 0, 0, w, h); lobbyFrames(g, w, h);
+const texLobby = canvasTex(128, 256, (g, w, h) => { // vetro rigato, traslucido: il telaio nero è vero, fatto di profili
+  const gr = g.createLinearGradient(0, 0, 40, h); for (const [p, c] of [[0, "#c3d1da"], [0.5, "#a3b0b8"], [1, "#7d878c"]]) gr.addColorStop(p, c); riq(g, gr, 0, 0, w, h);
+  for (let x = 0; x < w; x += 4) { riq(g, "rgba(255,255,255,.13)", x, 0, 1, h); riq(g, "rgba(20,30,36,.13)", x + 2, 0, 1, h); }
 });
 // marmo a spina di pesce dell'androne: 16 moduli da 15 cm; linoleum screziato dei pianerottoli; travertino; resina rossa del portico (UV in metri)
 // (comR = casualità a parte, per non spostare quella del resto della pagina; comVein = venatura che serpeggia)
@@ -434,7 +440,7 @@ const mats = {
   glass: M(0x8fb0c0, { transparent: true, opacity: 0.45, metalness: 0.2, roughness: 0.1 }),
   grata: M(0xffffff, { map: texGrata, alphaTest: 0.5, side: THREE.DoubleSide }), screen: M(0xffffff, { map: texScreen }),
   winGlass: M(0x34444f, { roughness: 0.2 }),
-  shop: M(0xffffff, { map: texLobby, emissiveMap: texLobby, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: 0.12, metalness: 0.1 }), // vetrate dell'androne (di notte illuminate da dentro)
+  shop: M(0xffffff, { map: texLobby, emissiveMap: texLobby, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }), // vetrata del portico (di notte illuminata da dentro)
 };
 mats.shop.userData.emis = 0xffd9a0;
 const unglow = (m) => m.emissive.setHex(m.userData.emis || 0); // fine evidenziazione: torna il colore proprio (le vetrate di notte sono accese)
@@ -594,6 +600,35 @@ function estMuri(W, K, vetri, h) {
   for (const [x, z, r] of [[10.5, 1.12, 1], [10.5, -1.12, 1], [-10.5, 1.12, -1], [-10.5, -1.12, -1]]) K.at(x + r * 0.07, 0, z).geo(estTubo, 0, 0, 0, 0xb9b3a8, 0.1, h, 0.1);
 }
 // balcone in una rientranza, con le cose di chi ci abita
+// grata della loggia: mattoncini forati veri (25 cm, spessi 12), 14 x 6. Una sola forma con le quattro grate del piano, condivisa da tutti i piani
+const matMattoni = M(0xffffff, { vertexColors: true, roughness: 0.9 });
+let geoGrate; const grateVere = () => {
+  if (!geoGrate) {
+    const K = estKit(), N = 16, q = 0.125, d = 0.06, j = 0.006, i1 = q - j, col = new THREE.Color(), foro = (a) => { const t = Math.abs(((a / (Math.PI / 2)) % 1 + 1.5) % 1 - 0.5) * Math.PI / 2, o = 0.041, r = 0.05; return o * Math.cos(t) + Math.sqrt(r * r - (o * Math.sin(t)) ** 2); }, // foro a quadrifoglio
+      giro = [...Array(N + 1)].map((_, k) => { const a = k / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), m = (q - j) / Math.max(Math.abs(c), Math.abs(s)), R = foro(a); return [c * R, s * R, c * m, s * m]; });
+    let seme = 5; const caso = () => (seme = (seme * 16807) % 2147483647) / 2147483647; // casualità a parte: non sposta quella delle facciate
+    for (const b of BAYS) if (b.kind === "grata") {
+      const w = b.x1 - b.x0; K.at((b.x0 + b.x1) / 2, 0, b.side * 7.75, b.side > 0 ? 0 : Math.PI);
+      for (let i = 0; i < 14; i++) for (let k = 0; k < 6; k++) {
+        const x = -w / 2 + (i + 0.5) * w / 14, y = 0.325 + k * 0.25, z = 2.075; col.setHSL(0.03 + caso() * 0.012, 0.36 + caso() * 0.08, 0.4 + caso() * 0.08); const buio = col.clone().multiplyScalar(0.62);
+        for (const f of [1, -1]) {
+          const p = (u, v, o = d) => [x + u * f, y + v, z + f * o];
+          for (let n = 0; n < N; n++) { const [a, c, e, g] = giro[n], [a2, c2, e2, g2] = giro[n + 1]; K.quad(p(a, c), p(e, g), p(e2, g2), p(a2, c2), col, undefined, [0, 0, f]); }
+          // la fuga: bordo smussato e più scuro
+          for (const [ux, uy, vx, vy] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) K.quad(p(ux * q, uy * q, d - j), p(vx * q, vy * q, d - j), p(vx * i1, vy * i1), p(ux * i1, uy * i1), buio);
+        }
+        for (let n = 0; n < N; n++) { const [a, c] = giro[n], [a2, c2] = giro[n + 1]; K.quad([x + a, y + c, z + d], [x + a2, y + c2, z + d], [x + a2, y + c2, z - d], [x + a, y + c, z - d], buio); } // interno del foro
+      }
+    }
+    geoGrate = K.mesh(matMattoni, null).geometry;
+  }
+  const m = new THREE.Mesh(geoGrate, matMattoni); m.castShadow = m.receiveShadow = true; return m;
+};
+// da lontano i mattoncini sono più piccoli di un pixel: lì resta il pannello disegnato, che costa quasi niente. Si scambiano piano per piano
+const grate = [], grataP = new THREE.Vector3(), grataLod = () => {
+  const p = T.worldToLocal(grataP.copy(camera.position)), dx = Math.max(0, Math.abs(p.x) - 9.5), dz = Math.abs(p.z) - 9.8, max = PHONE ? 12 : 30;
+  for (const g of grate) { const near = Math.hypot(dx, dz, p.y - g.y) < max; if (near === g.vera.visible) continue; g.vera.visible = near; g.piatta.visible = !near; if (!PHONE) shadowDirty = true; }
+};
 function estBalcone(K, A, V, Q, b) {
   const w = b.x1 - b.x0, h = w / 2, F = 2.1; for (const k of [K, A, V, Q]) k.at((b.x0 + b.x1) / 2, 0, b.side * 7.75, b.side > 0 ? 0 : Math.PI);
   K.suolo(-h, F - 0.1, h, 0, 0.16, 0xb3988a).suolo(-h, 0, h, F - 0.1, 0, 0xd9d5cc).smusso(w, 0.25, 0.14, 0, -0.05, F - 0.03, 0xe6e2d9, 0.035);
@@ -648,25 +683,30 @@ function entrance(G, glass, top) {
     const c = lathe([[0.012, 0], [0.012, 0.008], [0, 0.009]], brass, gx + e * 0.038, 1.17, z0 + 0.71, G, 6); c.rotation.z = -e * Math.PI / 2;
   }
   // vetrata fissa
-  for (const e of [-1, 1]) box(0.09, 2.25, 0.06, nero, px, 0.1, pz + e * (pw / 2 - 0.03), G); for (const [y, h] of [[0.1, 0.12], [0.85, 0.12], [2.27, 0.08]]) box(0.09, h, pw, nero, px, y, pz, G);
+  // il telaio copre il bordo del muro sui due lati: a filo del vuoto, muro e telaio lampeggiavano e restava una striscia bianca
+  for (const e of [-1, 1]) box(0.154, 2.28, 0.1, nero, px + 0.01, 0.1, pz + e * (pw / 2 - 0.045), G); for (const [y, h, d] of [[0.1, 0.12, 0.15], [0.85, 0.12, 0.09], [2.27, 0.105, 0.15]]) box(d, h, pw - 0.1, nero, px + (d > 0.1 ? 0.01 : 0), y, pz, G);
   box(0.015, 2.1, pw - 0.1, glass, px, 0.2, pz, G).castShadow = false;
 }
-// piano terra visto da fuori: il blocco chiuso di androne, scala, ascensore e contatori sotto il palazzo sollevato
+// piano terra visto da fuori: il blocco chiuso di androne, scala e ascensori sotto il palazzo sollevato
 function groundShell(shell) {
   const HP = H0 - PODIUM, muro = M(0xc8c9c3, { map: texPanels }), solid = (x0, z0, x1, z1) => soft(x1 - x0, HP, z1 - z0, 0.012, muro, (x0 + x1) / 2, PODIUM, (z0 + z1) / 2, shell);
   solid(-2.56, -4.56, 0.6, 4.56); solid(0.6, -4.56, 0.76, -0.87); solid(0.6, 0.23, 0.76, 2.6); solid(0.6, 4.2, 0.76, 4.56); // rientra dietro portone e vetrata
-  solid(0.7, 0.44, 2.56, 2.36); solid(-5.06, 0.54, -2.5, 2.86);
+  solid(0.7, 0.44, 2.56, 2.36); solid(-4.36, 0.44, -2.5, 2.36);
   const E = new THREE.Group(); E.position.y = G0 - 0.1; entrance(E, mats.winGlass, H0 - G0 + 0.1);
   for (const [z, w] of [[GATE[1], GATE[3]], [PANE[1], PANE[3]]]) box(0.02, 2.3, w, mats.winGlass, 0.615, 0.1, z, E); // il blocco è pieno: dietro il vetro si vede scuro
   shell.add(E);
-  // volume vetrato di fianco alla scalinata (vetro rigato con telaio nero): resta sempre visibile, anche nella pianta del piano terra
-  const V = estKit(), [a, b, c, d] = STUDIO; for (const l of lati([[a, b], [c, b], [c, d], [a, d]])) V.at(l.a[0], 0, l.a[1], l.r).lastra(0, PODIUM + 0.3, l.L, H0, 0, 0xffffff, [0, 0, Math.round(l.L / 1.2), 1]);
+  // vetrata del portico: i vetri, tra un pilastro e l'altro. Resta sempre visibile, anche nella pianta del piano terra
+  const V = estKit(); for (const { a, b, v, c, L } of VETRATA) V.at(v ? c : (a + b) / 2, 0, v ? (a + b) / 2 : c, v ? Math.PI / 2 : 0).lastra(-L / 2, PODIUM + 0.3, L / 2, H0, 0, 0xffffff, [0, 0, Math.round(L / 1.2), 1]);
   const body = V.mesh(mats.shop, T, false); body.userData.floor = 0;
   // volume invisibile per scegliere il piano terra con il mouse (tutto il portico, non solo le vetrate)
   const hit = new THREE.Mesh(extrudeFoot(H0), new THREE.MeshBasicMaterial()); hit.visible = false; hit.userData.floor = 0; shell.add(hit);
   return { body, hit };
 }
-const STUDIO = [4.45, 6.1, 7.85, 7.2];
+// vetrata continua sulla linea dei pilastri: davanti (da x = 8,2 verso sinistra), lato sinistro, dietro e lato destro fino a VETRO_FINE.
+// L'angolo davanti a destra resta aperto: da lì si sale con i tre scalini. Tratti: da `a` a `b`, posizione `c`, `v` = lungo z
+const VETRO_FINE = -0.6, VETRATA = [];
+{ const px = [-12.3, -8.2, -4.1, 4.1, 8.2, 12.3], pz = [-7, -3.6, 3.6, 7], t = (a, b, c, v, fine) => { a += 0.27; b -= fine ? 0 : 0.27; VETRATA.push({ a, b, c, v, L: b - a }); };
+  for (let k = 0; k < 5; k++) { t(px[k], px[k + 1], -7); if (k < 4) t(px[k], px[k + 1], 7); } for (let k = 0; k < 3; k++) t(pz[k], pz[k + 1], -12.3, true); t(-7, -3.6, 12.3, true); t(-3.6, VETRO_FINE, 12.3, true, true); }
 // ringhiera nera tra due punti (anche in pendenza): corrimano tondo, corrente sotto, barre e montanti tondi con collare e piastra.
 // `ricci` = estremi liberi, dove il corrimano piega in basso: -1 all'inizio, 1 alla fine
 function barRail(G, x0, x1, z, y0, y1, posts = [], ricci = []) {
@@ -693,12 +733,19 @@ function groundBase() {
   // il pavimento è la faccia superiore del podio (non un piano appoggiato sopra, che da lontano lampeggerebbe)
   const topT = texResina.clone(); topT.repeat.set(1 / 5, 1 / 5); topT.needsUpdate = true;
   layer(0, PODIUM - 0.004, M(0xffffff, { map: topT, roughness: 0.38 }));
-  // due alzate basse verso la strada: l'ultima è il bordo del podio
-  layer(0.32, PODIUM - 0.135, step);
+  // tre alzate da 14 cm dal marciapiede: due scalini e il bordo del podio. Girano intorno all'angolo davanti a destra, dove la vetrata è aperta
+  const alzata = M(0x8f8472, { roughness: 0.8 });
+  for (const k of [1, 2]) {
+    const e = 0.34 * k, h = PODIUM * (3 - k) / 3, a = HX + 0.8, b = HZ + 0.8, giro = (e, h, y, mat) => {
+      const R = 2 + e, s = new THREE.Shape(); s.moveTo(a - 1, -2.2); s.lineTo(a + e, -2.2); s.lineTo(a + e, R - b - e); s.absarc(a + e - R, R - b - e, R, 0, -Math.PI / 2, true); s.lineTo(0, -b - e); s.lineTo(0, 1 - b); s.closePath();
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 14 }).rotateX(-Math.PI / 2), mat); m.position.y = y; m.castShadow = m.receiveShadow = true; B.add(m);
+    };
+    giro(e - 0.02, h - 0.035, 0, [step, alzata]); giro(e, 0.035, h - 0.035, [LOOK.stone, LOOK.stone]); // pedata in travertino che sporge di 2 cm
+  }
   // ingresso: basamento, pianerottolo di travertino, sei alzate con strisce antiscivolo, rampa e ringhiere
   const { trav, stone, red, nero, grey } = LOOK, [ex0, ez0, ex1, ez1] = PORCH, zs = 3.62, zc = (zs + ez1) / 2, zw = ez1 - zs, r6 = RISE / 6, tr = 0.3;
   const base = (x0, z0, x1, z1, m, giu = 0.004) => { box(x1 - x0, RISE - giu, z1 - z0, m, (x0 + x1) / 2, PODIUM, (z0 + z1) / 2, B); };
-  base(-2.56, -4.56, 0.76, 4.56, stone); base(0.76, 0.44, 2.56, 2.36, stone); base(-5.06, 0.54, -2.56, 2.86, stone);
+  base(-2.56, -4.56, 0.76, 4.56, stone); base(0.76, 0.44, 2.56, 2.36, stone); base(-4.36, 0.44, -2.56, 2.36, stone);
   // il rosso si ferma dentro lo spessore della lastra; il bordo tondo chiude la fessura sopra la prima alzata, da cui il rosso lampeggiava
   base(0.76, 2.36, ex1, ez1, red, 0.02); soft(0.05, 0.045, zw, 0.014, stone, ex1 + 0.02, G0 - 0.046, zc, B); box(0.055, 0.003, zw - 0.35, nero, ex1 - 0.05, G0 - 0.001, zc, B); box(ex1 - 0.754, 0.03, ez1 - 2.354, stone, (ex1 + 0.766) / 2, G0 - 0.031, (ez1 + 2.366) / 2, B);
   box(ex1 - 0.72, 0.2, 0.03, stone, (ex1 + 0.76) / 2, PODIUM, ez1 + 0.012, B); // zoccolino
@@ -725,8 +772,13 @@ function groundBase() {
   for (let k = 0; k < 12; k++) plate(0.018, 0.016, 1.237 - (k % 3) * 0.027, 1.425 - Math.floor(k / 3) * 0.022, nero, 0.047); // tastiera
   for (let k = 0; k < 3; k++) plate(0.075, 0.005, 1.21, 1.316 + k * 0.012, nero, 0.043); // griglia dell'altoparlante
   vite(0.016, nero, 1.21, G0 + 1.605, ez1 - 0.04, B); // telecamera
-  // volume vetrato: cordolo
-  { const [a, b, c, d] = STUDIO; box(c - a, 0.3, d - b, stone, (a + c) / 2, PODIUM, (b + d) / 2, B); }
+  // vetrata: cordolo in pietra e telaio nero a riquadri
+  for (const { a, b, v, c, L } of VETRATA) {
+    const m = (a + b) / 2, y0 = PODIUM + 0.3, h = H0 - y0, n = Math.round(L / 1.2), pz = (l, hh, d, mat, u, y) => (v ? box(d, hh, l, mat, c, y, u, B) : box(l, hh, d, mat, u, y, c, B));
+    pz(L + 0.04, 0.3, 0.2, stone, m, PODIUM);
+    for (let k = 0; k <= n; k++) { const e = k === 0 || k === n; pz(e ? 0.07 : 0.045, h, e ? 0.08 : 0.06, nero, a + (e ? (k ? L - 0.035 : 0.035) : L * k / n), y0); }
+    for (let k = 0; k <= 4; k++) { const t = k % 4 ? 0.045 : 0.07; pz(L - 0.02, t, 0.055, nero, m, k === 4 ? H0 - t : y0 + h * k / 4 - (k ? t / 2 : 0)); }
+  }
   // pilotis: pilastri rivestiti, arretrati sotto il filo della facciata
   for (const x of [-12.3, -8.2, -4.1, 4.1, 8.2, 12.3]) for (const z of [-7, 7]) soft(0.55, H1, 0.55, 0.05, mats.pillar, x, PODIUM, z, B);
   for (const [x, z] of [-12.3, -8.2, -4.1, 4.1, 8.2, 12.3].flatMap((x) => [[x, -7], [x, 7]]).concat([-12.3, 12.3].flatMap((x) => [[x, -3.6], [x, 3.6]]))) { soft(0.66, 0.26, 0.66, 0.03, stone, x, PODIUM - 0.02, z, B); soft(0.68, 0.14, 0.68, 0.03, mats.pillar, x, H0 - 0.26, z, B); } // zoccoli e collarini
@@ -734,7 +786,7 @@ function groundBase() {
   // faretti nel soffitto del portico e la loro luce sul pavimento (si accendono la sera)
   const spots = [];
   for (let x = -11.5; x <= 11.6; x += 3.3) for (let z = -8; z <= 8.1; z += 3.2) {
-    if ((x > -5.4 && x < 4 && z > -4.8 && z < 5.4) || (x > 3.8 && x < RAMP && z > 2.2 && z < 3.8) || (x > 4.2 && x < 8.1 && z > 5.9 && z < 7.4) || !inPoly(x, z)) continue;
+    if ((x > -5.4 && x < 4 && z > -4.8 && z < 5.4) || (x > 3.8 && x < RAMP && z > 2.2 && z < 3.8) || !inPoly(x, z)) continue;
     spots.push([x, z, PODIUM]);
   }
   spots.push([2.3, 3.7, G0]); // davanti al portone
@@ -754,7 +806,7 @@ for (let i = 0; i < FLOORS; i++) {
   // solaio e vano scala
   { const g = piatto(footShape(SHAFT)), [x0, z0, x1, z1] = SHAFT, q = (a, b, c, d) => W.quad([a, 0, b], [c, 0, d], [c, h, d], [a, h, b], 0xffffff, [0, 0, 3, h]); W.at(0, 0, 0).geo(g, 0, h, 0, 0xffffff); q(x0, z0, x1, z0); q(x1, z0, x1, z1); q(x1, z1, x0, z1); q(x0, z1, x0, z0); }
   for (const b of BAYS) estBalcone(K, A, V, Q, b);
-  const body = W.mesh(bodyMat, shell); body.userData.floor = i; K.mesh(mats.est, shell); A.mesh(mats.foglie, shell); V.mesh(mats.parapetto, shell, false); Q.mesh(mats.grata, shell); for (const [m, k] of vetri) k.mesh(m, shell, false); shell.children.forEach((o) => (o.position.y = y));
+  const body = W.mesh(bodyMat, shell); body.userData.floor = i; K.mesh(mats.est, shell); A.mesh(mats.foglie, shell); V.mesh(mats.parapetto, shell, false); { const piatta = Q.mesh(mats.grata, shell), vera = grateVere(); vera.visible = false; shell.add(vera); grate.push({ y: y + 1, piatta, vera }); } for (const [m, k] of vetri) k.mesh(m, shell, false); shell.children.forEach((o) => (o.position.y = y));
   const hit = new THREE.Mesh(estVolume ||= extrudeFoot(h), new THREE.MeshBasicMaterial()); hit.position.y = y; hit.visible = false; hit.userData.floor = i; shell.add(hit); // per il mouse
   if (i === 1) { // marcapiano sopra il portico: il primo piano sporge sul piano terra arretrato
     const sotto = texPortico.clone(); sotto.repeat.set(0.1, 0.1); const band = new THREE.Mesh(extrudeFoot(0.5), [M(0xf1ede4, { map: sotto, shadowSide: THREE.DoubleSide }), mats.white]); /* anche la faccia di sopra fa ombra: altrimenti il sole filtra a dentini in cima ai muri */ band.scale.set(1.012, 1, 1.016); band.position.y = y - 0.12; band.castShadow = true; shell.add(band);
@@ -817,8 +869,8 @@ saleTag.position.set(-6, floorY(10) + 1.6, -13); T.add(saleTag);
 
 // ---------- Interni (costruiti al primo accesso al piano) ----------
 const RM = {
-  ingresso: 0xb3a692, cameretta: 0xb3a692, disimpegno: 0xb3a692, matrimoniale: 0xb3a692, cucina: 0xb3a692, soggiorno: 0xb3a692,
-  bagno: 0xb98a5a, portico: 0xd8d0c2, core: 0xc9c3b8, scala: 0xc9c3b8, ascensori: 0xc9c3b8, androne: 0xffffff, vestibolo: 0xb3a692, tecnico: 0xb7b3ab, negozio: 0xd8d6d0,
+  ingresso: 0xb3a692, corridoio: 0xb3a692, cameretta: 0xb3a692, disimpegno: 0xb3a692, matrimoniale: 0xb3a692, cucina: 0xb3a692, soggiorno: 0xb3a692,
+  bagno: 0xb98a5a, portico: 0xd8d0c2, core: 0xc9c3b8, scala: 0xc9c3b8, ascensori: 0xc9c3b8, androne: 0xffffff, vestibolo: 0xb3a692, negozio: 0xd8d6d0,
 };
 const fmtA = (a) => a.toFixed(1).replace(".", ",");
 // ---------- Luce degli interni ----------
@@ -948,12 +1000,14 @@ function* insideSteps(f) {
     if (rm.t === "scala") { if (f.i > 0) continue; fl.userData.room = rooms[0]; fl.receiveShadow = true; fl.renderOrder = -1; G.add(fl); pick.push(fl); continue; } // ai piani la scala non ha pavimento; a terra fa parte dell'androne
     fl.receiveShadow = true; fl.renderOrder = -1; fl.userData.room = rm; G.add(fl); pick.push(fl);
   }
+  const tops = []; // tratti di muro interi, per il nero della piantina
   const buildFixed = function* (G) {
   if (f.i > 0) { const plate = new THREE.Mesh(extrudeFoot(0.08, WELL), M(0xcfc9be)); plate.receiveShadow = true; G.add(plate); }
   // muri: unione degli intervalli su ogni linea, meno le porte
   const lines = new Map(), add = (k, a, b) => { if (!lines.has(k)) lines.set(k, []); lines.get(k).push([Math.min(a, b), Math.max(a, b)]); };
   for (const { r: [x0, z0, x1, z1], open } of rooms) { if (open) continue; add("h" + z0.toFixed(2), x0, x1); add("h" + z1.toFixed(2), x0, x1); add("v" + x0.toFixed(2), z0, z1); add("v" + x1.toFixed(2), z0, z1); }
-  add("h0.50", 0.7, 0.95); add("h2.30", 0.7, 0.95); // fianchi della nicchia dell'ascensore
+  for (const z of ["h0.50", "h2.30"]) { add(z, 0.7, 0.95); add(z, -2.75, -2.5); } // fianchi delle nicchie degli ascensori
+  if (f.i > 0) box(1.68, WALL_H, 0.38, M(0xefe8dc), -3.4, 0.1, 0.25, G); // cavedio pieno tra il vano dell'ascensore e l'appartamento C
   const wallMat = M(f.i === 0 ? 0xece8e2 : 0xefe8dc);
   const baseMat = M(f.i === 0 ? 0x8f8a80 : 0xf4f1ea, { roughness: 0.4 }), caseMat = M(0xf3f0e9, { roughness: 0.4 });
   const opens = f.i === 0 ? [] : exteriorOpenings(rooms, false); // al piano terra si vede il vero portico attraverso le vetrate
@@ -978,7 +1032,7 @@ function* insideSteps(f) {
     for (const [a0, b0] of merged) {
       let parts = [[a0 - past(horiz, c, a0), b0 + past(horiz, c, b0)]]; for (const [p, q] of gone) parts = parts.flatMap(([a, b]) => (p > a && q < b ? [[a, p], [q, b]] : [[a, b]]));
       for (const [a, b] of parts) {
-        const mine = cuts.filter(([p, q]) => p > a && q < b); lucWall(G, wallMat, horiz, c, a, b, mine);
+        const mine = cuts.filter(([p, q]) => p > a && q < b); lucWall(G, wallMat, horiz, c, a, b, mine); tops.push([horiz, c, a, b]);
         let from = a; for (const [p, q, y0] of mine) if (y0 <= 0) { if (p - from > 0.02) lucSkirt(G, baseMat, horiz, c, from, p); from = q; } if (b - from > 0.02) lucSkirt(G, baseMat, horiz, c, from, b);
       }
     }
@@ -993,7 +1047,7 @@ function* insideSteps(f) {
     const L = lucLeaves(caseMat, wm.metal); for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const q = L.clone(); q.scale.set(sx, 1, sz); G.add(q); } yield;
   }
   // balconi del piano visti in pianta
-  if (f.i > 0) for (const b of BAYS) { const w = b.x1 - b.x0; box(w, 0.1, 1.8, mats.slab, (b.x0 + b.x1) / 2, 0, b.side * 8.65, G); if (b.kind === "grata") { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.4), mats.grata); p.position.set((b.x0 + b.x1) / 2, 0.8, b.side * 9.5); G.add(p); } else box(w, 1.0, 0.04, b.kind === "glass" ? mats.glass : mats.screen, (b.x0 + b.x1) / 2, 0.1, b.side * 9.5, G); }
+  if (f.i > 0) for (const b of BAYS) { const w = b.x1 - b.x0; box(w, 0.1, 1.8, mats.slab, (b.x0 + b.x1) / 2, 0, b.side * 8.65, G); if (b.kind === "grata") box(w, 0.07, 0.17, M(0xa8604a), (b.x0 + b.x1) / 2, 1.68, b.side * 9.825, G); else box(w, 1.0, 0.04, b.kind === "glass" ? mats.glass : mats.screen, (b.x0 + b.x1) / 2, 0.1, b.side * 9.5, G); }
   if (f.i > 0) for (const x of [-5, 5]) for (const z of [-8.65, 8.65]) box(1.98, WALL_H + 0.1, 1.8, mats.white, x, 0, z, G); // spalle piene tra un balcone e l'altro
   yield* addFurniture(G, f.i, rooms);
   // termosifoni sotto le finestre, solo dove non c'è già un mobile
@@ -1002,11 +1056,12 @@ function* insideSteps(f) {
   };
   if (!FIXED[fk]) {
     const S = new THREE.Group(); yield* buildFixed(S); yield; const boxes = furnBoxes({ inside: S }); yield;
-    yield* bakeSteps(S, undefined, (c) => (Math.abs(c.x) < 2.6 && Math.abs(c.z) < 5.2 ? "core" : (c.x < 0) + "/" + (PHONE || c.z < 0)), lookKey); S.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = -1; }); lucAll(S, fk); FIXED[fk] = { S, boxes };
+    yield* bakeSteps(S, undefined, (c) => (Math.abs(c.x) < 2.6 && Math.abs(c.z) < 5.2 ? "core" : (c.x < 0) + "/" + (PHONE || c.z < 0)), lookKey); S.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = -1; }); lucAll(S, fk); FIXED[fk] = { S, boxes, tops };
   }
+  if (f.i > 0) G.add(grateVere());
   G.add(FIXED[fk].S.clone()); f.furnBoxes = FIXED[fk].boxes;
   yield; f.above = (ABOVE ||= lucAll(stairsAbove(), 1)).clone(); yield; f.above.visible = false; G.add(f.above);
-  const caps = {}, veils = {};
+  const caps = {}, veils = {}, neri = {};
   if (f.i > 0) {
     const veilMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false });
     const sameApt = (L, x, z) => rooms.some((o) => o.apt === L && x > o.r[0] && x < o.r[2] && z > o.r[1] && z < o.r[3]);
@@ -1016,7 +1071,12 @@ function* insideSteps(f) {
       const [x0, z0, x1, z1] = rm.r, v = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), coreVeilMat);
       v.rotation.x = -Math.PI / 2; v.position.set((x0 + x1) / 2, WALL_H + 0.35, (z0 + z1) / 2); v.visible = false; v.renderOrder = 5; G.add(v); return v;
     });
+    // appartamento aperto: il sopra dei suoi muri è nero, come in una pianta disegnata. Si disegna dopo i veli bianchi dei vicini (ordine 6)
+    const neroMat = new THREE.MeshBasicMaterial({ color: 0x0c0d0f, transparent: true, depthWrite: false }), e = 0.118;
     for (const L of "ABCD") {
+      const K = estKit(); for (const { r: [x0, z0, x1, z1] } of rooms.filter((r) => r.apt === L)) for (const [hz, c, p, q] of [[true, z0, x0, x1], [true, z1, x0, x1], [false, x0, z0, z1], [false, x1, z0, z1]])
+        for (const [h2, c2, a, b] of FIXED[fk].tops) { if (h2 !== hz || Math.abs(c2 - c) > 0.03) continue; const u = Math.max(a - 0.06, p - e), w = Math.min(b + 0.06, q + e); if (w - u > 0.25) hz ? K.suolo(u, c + e, w, c - e, WALL_H + 0.12, 0) : K.suolo(c - e, w, c + e, u, WALL_H + 0.12, 0); }
+      const m = (neri[L] = K.mesh(neroMat, G, false)); m.receiveShadow = false; m.renderOrder = 6; m.visible = false;
       caps[L] = []; veils[L] = []; const capMat = new THREE.MeshBasicMaterial({ color: APT_COL[L] });
       for (const rm of rooms.filter((r) => r.apt === L)) {
         const [x0, z0, x1, z1] = rm.r;
@@ -1061,9 +1121,13 @@ function* insideSteps(f) {
   const ceil = new THREE.Mesh(new THREE.ShapeGeometry(footShape(WELL)), lucPatch(M(0xf3f0ea, { side: THREE.DoubleSide, roughness: 1 }), fk));
   // coperchio invisibile che fa solo ombra: senza, la mappa delle ombre (9 cm per punto) lascia una riga di sole in cima ai muri
   const lid = new THREE.Mesh(new THREE.ExtrudeGeometry(footShape(), { depth: 0.6, bevelEnabled: false }), LUC.lid); lid.castShadow = true; ceil.add(lid); ceil.rotation.x = -Math.PI / 2; ceil.position.y = WALL_H + 0.1; ceil.visible = false; G.add(ceil);
+  if (f.i === 0) { // fuori dai muri è il soffitto del portico, non quello bianco dell'androne; si vede solo da sotto
+    const s = footShape(), q = new THREE.Path(), t = texPortico.clone(), L = 2 * MEZZO; t.repeat.set(0.1, 0.1); q.setFromPoints([[-2.5, -4.5], [0.7, -4.5], [0.7, 0.5], [2.5, 0.5], [2.5, 2.3], [0.7, 2.3], [0.7, 4.5], [-2.5, 4.5], [-2.5, 2.3], [L - 2.5, 2.3], [L - 2.5, 0.5], [-2.5, 0.5]].map(([x, z]) => new THREE.Vector2(x, -z))); s.holes.push(q);
+    const p = new THREE.Mesh(new THREE.ShapeGeometry(s), M(0xb9b3a8, { map: t, side: THREE.BackSide })); p.position.z = -0.015; ceil.add(p);
+  }
   if (f.i > 0) for (const b of BAYS) { const p = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0, 2.1), ceil.material); p.position.set((b.x0 + b.x1) / 2, -b.side * 8.8, 0.12); p.castShadow = true; ceil.add(p); } // sopra ogni balcone c'è quello del piano di sopra
   const lamp = new THREE.PointLight(0xfff1dc, 0, 14, 1.2); lamp.color = LUC.lamp; lamp.position.y = 2.5; G.add(lamp);
-  T.add(G); f.inside = G; f.caps = caps; f.veils = veils; f.pick = pick; f.labels = labels; f.ceil = ceil; f.lamp = lamp;
+  T.add(G); f.inside = G; f.caps = caps; f.veils = veils; f.neri = neri; f.pick = pick; f.labels = labels; f.ceil = ceil; f.lamp = lamp;
 }
 
 // ---------- Arredi (modelli Sculta in ./arredi/*.glb — sorgenti in Case-3D/arredi) ----------
@@ -1107,7 +1171,6 @@ const OUTSIDE = [
 ];
 const INSIDE = [
     "condizionatore",
-    "scatole_tecniche",
 ];
 const gltf = new GLTFLoader(), PIENI = ASK.has("pieni"); // ?pieni = modelli originali, per confronto
 const grab = (names) => names.map((n) => [n, fetch(`arredi/${n}.glb`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).catch((e) => console.warn("modello non caricato:", n, e.message))]);
@@ -1580,15 +1643,19 @@ function* camStanze() {
   camSet(G, "t linen 71 0 70 1.6 62 1.6@-920 10 105 40|t rose 62 1.6 50 1.6@-920 10 105 40|t linen 50 1.6 0 1.6@-920 10 105 40");
   for (const z of [.58]) camQuadro(G, 1,-6.062, z, -H, "oak"); camLampada(G, -8.55,1.6, "g", 1); put(G, "condizionatore", -8.0,.2,0, { y: 2.35 }); yield;
   // --- Ingresso e corridoio [-6,-2.5]x[0,4.5] e disimpegno [-10.5,-6]x[3.2,4.5] ---
-  P("armadio", -4.75,.085,0, (g) => camArmadio(g, 2.3,2.5,.52,4, C.greige)); yield; P("pianta", -5.68,2.72,0, camFicus); P("panca", -5.2,4.41, PI, (g) => camPanca(g, "sage")); yield;
-  slab(G, .95,2.85, C.rug, -4.25,.112,2.35,0, true); slab(G, .75,2.6, C.rug, -8.2,.112,3.88, H, true); for (const [x, z] of [[-4.25,1.5],[-4.25,3.4],[-8.25,3.85]]) camLampada(G, x, z);
+  P("panca", -5.2,4.41, PI, (g) => camPanca(g, "sage")); yield;
+  slab(G, .75,2.6, C.rug, -8.2,.112,3.88, H, true); camLampada(G, -8.25,3.85);
   [2,1,2].forEach((s, k) => camQuadro(G, s, -8.95 + k * .6,3.262,0, "walnut")); camShadows(G);
   return (CAM_ROOMS = G);
 }
 // parete dell'ingresso, dalla parte lasciata libera dalla porta di casa. Boiserie e carta a righe stanno davanti al battiscopa: sullo stesso piano lampeggerebbero
 function hallWall(G, L) {
-  const C = CAM, [a, b, m] = HOME[L] > 2 ? [.14, HOME[L] - .55,1.6] : [HOME[L] + .555,4.405,3], w = b - a, n = Math.round(w / .62), W = new THREE.Group();
-  slab(G, w, WALL_H - .92, M(0xffffff, { map: texStripes }), -2.572,1.02 + (WALL_H - .92) / 2, (a + b) / 2,-H);
+  const C = CAM, A = L === "A", [a, b, m] = A ? [1.8,3.38,2.6] : HOME[L] > 2 ? [.14, HOME[L] - .55,1.6] : [HOME[L] + .555,4.405,3], w = b - a, n = Math.round(w / .62), W = new THREE.Group(), E = new THREE.Group();
+  // armadio, pianta, tappeto e lampade: in A l'armadio sta in fondo al corridoio
+  camPiece(E, "armadio", A ? -5.15 : -4.75,.085,0, (g) => camArmadio(g, A ? 1.5 : 2.3,2.5,.52, A ? 3 : 4, C.greige)); if (!A) camPiece(E, "pianta", -5.68,2.72,0, camFicus);
+  if (A) slab(E, .85,1.9, C.rug, -4.2,.112,3.5, H, true); else slab(E, .95,2.85, C.rug, -4.25,.112,2.35,0, true); for (const [x, z] of A ? [[-5.15,1.4],[-4.1,3.4]] : [[-4.25,1.5],[-4.25,3.4]]) camLampada(E, x, z);
+  camShadows(E); G.add(E); if (A) { W.rotation.y = H; W.position.set(-6,0,-.2); } // parete decorata: in A è quella del vano dell'ascensore
+  slab(W, w, WALL_H - .92, M(0xffffff, { map: texStripes }), -2.572,1.02 + (WALL_H - .92) / 2, (a + b) / 2,-H);
   camPiece(W, null, -2.56, (a + b) / 2,-H, (g) => { box(w, .84,.01, C.sageP, 0,.085,.006, g); soft(w, .05,.035,.014, C.sageP, 0,.91,.018, g); for (let k = 0; k < n; k++) camPanel(w / n - .1,.62,[[0,0],[.006,.013],[.02,.013],[.03,0]], C.sageP, (k - (n - 1) / 2) * w / n, .2,.011, g, null); });
   camPiece(W, "consolle", -2.602, m, -H, (g) => {
     camLegs(1.26,.36,.2, C.walnut, g); camSet(g, "s oak 126 56 32 3 0 19 17|s cream 134 3 38 1.4 0 75 18.5|t brass 0 0 5.5 0 10.5 3.5 10 3.5 5 .8 0 .6@8 78.1 20"); lay(shape("cannette", () => camGrid(120,1, (u, v) => [(u - .5) * 1.2, v * .5,.017 * Math.abs(Math.sin(u * 30 * PI)) ** .7])), C.oak, 0,.22,.327, g);
@@ -1605,6 +1672,7 @@ function camVestiboli(G) {
   for (const [z, l] of [[3.4,1.5],[-.62,1.4],[-3,0]]) { if (l) slab(W, .7, l, C.rug, 1.6,.112, z, H, true); camLampada(W, 1.6, z); } camShadows(W); G.add(W);
 }
 
+const specchia = (G, N) => { const m = N.clone(); m.scale.x = -1; m.position.x = 2 * MEZZO; G.add(N, m); };
 function liftCabin(G) {
   const { steel, chrome, dark, white, red } = comMats(), { trav } = LOOK, z = LIFT_DOOR[1], T0 = 2.6;
   // fondo scuro e pannelli satinati staccati di 8 mm, tre per lato
@@ -1698,7 +1766,7 @@ function stairsAbove() {
   shaftWalls(G, CEIL, FL + HF * 2); const top = slab(G, 3.4, 3.1, m.wall, x0 + 1.7, FL + HF * 2 - 0.02, eye); top.rotation.x = H;
   // appesi al soffitto: luce d'emergenza e cornice della plafoniera in cabina
   const { white, glass, steel } = comMats(); soft(0.13, 0.045, 0.3, 0.018, white, -1.9, CEIL - 0.046, 1.9, R); soft(0.09, 0.02, 0.25, 0.01, glass, -1.9, CEIL - 0.056, 1.9, R);
-  lay(comRing(0.98, 1.24, 0.05, 0.03, 0.008), steel, 1.73, 2.57, LIFT_DOOR[1] - 0.62, R).rotation.x = H;
+  lay(comRing(0.98, 1.24, 0.05, 0.03, 0.008), steel, 1.73, 2.57, LIFT_DOOR[1] - 0.62, R).rotation.x = H; lay(comRing(0.98, 1.24, 0.05, 0.03, 0.008), steel, 2 * MEZZO - 1.73, 2.57, LIFT_DOOR[1] - 0.62, R).rotation.x = H;
   R.traverse((o) => (o.castShadow = false)); return bake(R, undefined, undefined, lookKey);
 }
 let ABOVE = null;
@@ -1740,16 +1808,16 @@ function coreTemplate() {
   if (CORE_TEMPLATE) return CORE_TEMPLATE;
   const G = new THREE.Group();
   const pink = stairMats().wall, green = M(0x3f7a5c, { roughness: 0.75, bumpMap: BUMP.plaster, bumpScale: 1.5 }), edge = M(0x9b8a70, { roughness: 0.7 }), wood = M(0x4a1c16, { roughness: 0.62 }), frame = M(0x5b3424, { roughness: 0.62 }) /* satinati: lucidi, gli spigoli dei riquadri facevano righe chiare tratteggiate */, N1 = 4.5;
-  liftCabin(G);
+  const N = new THREE.Group(); liftCabin(N);
   // pareti rosa (dal battiscopa in su), con i vuoti delle porte e della nicchia
   const Y = 0.185, right = FRONT.filter((d) => d[2] < 0).map((d) => [d[1], 1.06, 2.15]), left = FRONT.filter((d) => d[2] > 0).map((d) => [d[1], 1.06, 2.15]);
-  lining(G, "v", 0.7, -1, STAIR_Z, N1 - 0.06, Y, CEIL, pink, [...right, [NICHE[1], NICHE[3], NICHE[4].top]]); lining(G, "v", -2.5, 1, STAIR_Z, N1 - 0.06, Y, CEIL, pink, left);
+  lining(G, "v", 0.7, -1, STAIR_Z, N1 - 0.06, Y, CEIL, pink, [...right, [NICHE[1], NICHE[3], NICHE[4].top]]); lining(G, "v", -2.5, 1, STAIR_Z, N1 - 0.06, Y, CEIL, pink, [...left, [NICHE[1], NICHE[3], NICHE[4].top]]);
   lining(G, "h", N1, -1, -2.44, 0.64, Y, CEIL, pink); lining(G, "h", -4.5, 1, -2.44, 0.64, 0.08, CEIL, pink, [], 0.08);
   lining(G, "v", 0.7, -1, -4.44, STAIR_Z, 0.08, CEIL, pink, [], 0.08); lining(G, "v", -2.5, 1, -4.44, STAIR_Z, 0.08, CEIL, pink, [], 0.08); // nel vano della scala coprono anche il battiscopa, che resterebbe a mezz'aria
   for (const x of [-2.435, 0.635]) box(0.028, CEIL - 0.1, 0.004, pink, x, 0.1, STAIR_Z - 0.003, G); // spalletta tra pianerottolo e scala
   // nicchia verde dell'ascensore, con la cornice più scura
-  const [nx, nz, , nw, { top }] = NICHE; lining(G, "v", 0.95, -1, nz - nw / 2, nz + nw / 2, Y, top, green, [[nz, 1, 2.15]]);
-  lay(comCase(nw + 0.04, top - 0.08, 0.095, 0.26, 0.01), edge, nx - 0.08, 0.1, nz, G).rotation.y = H;
+  const [nx, nz, , nw, { top }] = NICHE; lining(N, "v", 0.95, -1, nz - nw / 2, nz + nw / 2, Y, top, green, [[nz, 1, 2.15]]);
+  lay(comCase(nw + 0.04, top - 0.08, 0.095, 0.26, 0.01), edge, nx - 0.08, 0.1, nz, N).rotation.y = H; specchia(G, N);
   // porte di casa con zerbino
   FRONT.forEach(([x, z, s], k) => { comDoor(G, x, z, s, { wood, frame }); lay(comMatGeo(k), comMat.mats ||= M(0xffffff, { map: texZerbini, roughness: 1 }), x + s * 0.4, 0.1, z, G); });
   for (const z of [0.2, 3.0]) comLamp(G, -0.9, z, 0.17);
@@ -1769,13 +1837,13 @@ function groundTemplate() {
   const G = new THREE.Group();
   // androne: marmo a spina di pesce, zoccolo di travertino attorno a portone e ascensore, cassette della posta, scala a vista
   const { trav, brass } = LOOK, { white, dark, chrome } = comMats(), [nx, nz, , nw, { top }] = NICHE, W1 = 1.05, gate = [GATE[1], GATE[3], GATE[4].top], niche = [nz, nw, top];
-  liftCabin(G); entrance(G, mats.glass, CEIL);
+  const N = new THREE.Group(); liftCabin(N); entrance(G, mats.glass, CEIL);
   // zoccolo: lastre e, sopra, un listello sagomato
   const orlo = [[0.05, 0], [0.09, 0], [0.097, 0.006], [0.097, 0.015], [0.088, 0.024], [0.05, 0.024]];
-  for (const [o, c, s, a, b, h] of [["v", 0.7, -1, 0.3, 4.42, [gate, niche]], ["h", 4.5, -1, -2.42, 0.62, []], ["v", -2.5, 1, 2.3, 4.42, []], ["v", 0.95, -1, nz - nw / 2, nz + nw / 2, [[nz, 1, 2.15]]]]) { lining(G, o, c, s, a, b, 0.1, W1, trav, h, 0.08); comTrim(G, o, c, s, a, b, W1, orlo, trav, h); }
-  for (const e of [-1, 1]) soft(0.17, W1 - 0.076, 0.03, 0.008, trav, nx + 0.02, 0.1, nz + e * (nw / 2 - 0.06), G);
+  for (const [o, c, s, a, b, h] of [["v", 0.7, -1, 0.3, 4.42, [gate, niche]], ["h", 4.5, -1, -2.42, 0.62, []], ["v", -2.5, 1, 0.45, 4.42, [niche]], ["v", 0.95, -1, nz - nw / 2, nz + nw / 2, [[nz, 1, 2.15]]], ["v", -2.75, 1, nz - nw / 2, nz + nw / 2, [[nz, 1, 2.15]]]]) { lining(G, o, c, s, a, b, 0.1, W1, trav, h, 0.08); comTrim(G, o, c, s, a, b, W1, orlo, trav, h); }
+  for (const e of [-1, 1]) soft(0.17, W1 - 0.076, 0.03, 0.008, trav, nx + 0.02, 0.1, nz + e * (nw / 2 - 0.06), N); specchia(G, N);
   // cassette della posta: tre file in legno scuro, ognuna con sportello, feritoia, targhetta e serratura
-  const bw = M(0x4a3426, { roughness: 0.42, bumpMap: BUMP.wood, bumpScale: 0.6 }), n = 14, w = 0.115, z0 = -0.88, zm = z0 + n * w / 2;
+  const bw = M(0x4a3426, { roughness: 0.42, bumpMap: BUMP.wood, bumpScale: 0.6 }), n = 12, w = 0.115, z0 = -0.99, zm = z0 + n * w / 2;
   for (let r = 0; r < 3; r++) {
     const y = 0.95 + r * 0.29, xf = -2.19 + r * 0.0075; soft(0.24 + r * 0.015, 0.275, n * w + 0.02, 0.008, bw, -2.31, y, zm, G);
     for (let k = 0; k < n; k++) { const z = z0 + (k + 0.5) * w; soft(0.014, 0.245, w - 0.009, 0.005, bw, xf + 0.005, y + 0.015, z, G); box(0.006, 0.014, 0.078, dark, xf + 0.011, y + 0.212, z, G); soft(0.008, 0.013, 0.084, 0.003, brass, xf + 0.012, y + 0.226, z, G); box(0.003, 0.02, 0.05, white, xf + 0.0125, y + 0.165, z, G); comStud(G, 0.007, 0.006, chrome, xf + 0.012, y + 0.09, z + 0.036, 1, 6); }
@@ -1787,7 +1855,6 @@ function groundTemplate() {
   comLamp(G, -0.9, 1.0, 0.2); comLamp(G, -0.9, 3.5, 0.17);
   comShade(G, [[n * w + 0.3, 1.16, -2.436, 1.33, zm, 1], [1.15, 0.84, -2.436, 1.66, 3.3, 1], [1.8, 0.32, -0.11, 0.107, -1.05, 0]]);
   stairs(G, false);
-  put(G, "scatole_tecniche", -4.75, 1.7, H);
   GROUND_TEMPLATE = G; return G;
 }
 // aggiunge gli arredi al gruppo di un piano
@@ -2069,10 +2136,10 @@ function streetLife() {
   place("est_divieto", 8.6, 18.6, 0.15);
   place("est_panchina", -6.6, 15.6, Math.PI / 2); place("est_panchina", 6.6, 15.9, -Math.PI / 2);
   place("est_cassonetti", -18.6, -2.5, Math.PI / 2);
-  // due piante sotto il portico, due scooter in fondo
-  for (const [x, z, s] of [[8.95, 6.35, 1], [-2.7, 7, 1.15]]) { lathe([[0, 0], [0.31, 0], [0.44, 0.62], [0.5, 0.64], [0.5, 0.74], [0.4, 0.74], [0.4, 0.66], [0, 0.66]], M(0xa8593c, { roughness: 0.85, bumpMap: BUMP.plaster }), x, PODIUM, z, T, 24).scale.setScalar(s); K.geo(estTubo, x, PODIUM + 0.6 * s, z, 0x5d4a3a, 0.07, 0.7 * s); A.chioma(x, PODIUM + 1.55 * s, z, 0.62 * s, 0.62 * s, 0.62 * s, 46, 0.24, VERDI); }
+  // due piante sotto il portico, due scooter davanti
+  for (const [x, z, s] of [[8.95, 6.35, 1], [-2.7, 8.6, 1.15]]) { lathe([[0, 0], [0.31, 0], [0.44, 0.62], [0.5, 0.64], [0.5, 0.74], [0.4, 0.74], [0.4, 0.66], [0, 0.66]], M(0xa8593c, { roughness: 0.85, bumpMap: BUMP.plaster }), x, PODIUM, z, T, 24).scale.setScalar(s); K.geo(estTubo, x, PODIUM + 0.6 * s, z, 0x5d4a3a, 0.07, 0.7 * s); A.chioma(x, PODIUM + 1.55 * s, z, 0.62 * s, 0.62 * s, 0.62 * s, 46, 0.24, VERDI); }
   K.mesh(mats.est, T); A.mesh(mats.foglie, T);
-  place("est_scooter", -11.2, 8.9, 0.2, PODIUM); place("est_scooter", -10.3, 8.8, -0.1, PODIUM);
+  place("est_scooter", -11.2, 11.7, 0.2); place("est_scooter", -10.3, 11.6, -0.1); // a terra: il portico è chiuso dalla vetrata
   // ringhiera sul bordo del podio (muretto incassato, si vedono copertina e sbarre) dove non ci sono gli scalini: dietro e a sinistra
   const PW = HX + 0.8, PD = HZ + 0.8, rails = [], farG = [], run = (ax, az, bx, bz) => {
     const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 2)), r = Math.abs(bz - az) > Math.abs(bx - ax) ? Math.PI / 2 : 0;
@@ -2139,7 +2206,7 @@ function applyTod(p) {
   LUC.day.value = 1 - p.night; LUC.lamp.setHex(0xffdcb0).multiplyScalar(0.3 + 0.8 * Math.max(p.night, p.dusk * 0.75)); // di giorno la lampada si sente appena
   hemi.color.copy(p.hs); hemi.groundColor.copy(p.hg); hemi.intensity = p.hI; scene.environmentIntensity = p.env;
   mats.litA.emissiveIntensity = Math.max(p.dusk * 0.9, p.night * 1.3); mats.litB.emissiveIntensity = p.night * 1.15; mats.litC.emissiveIntensity = p.night * 0.85;
-  mats.shop.emissiveIntensity = p.night * 0.9 + p.dusk * 0.3;
+  mats.shop.emissiveIntensity = p.night * 0.3 + p.dusk * 0.12;
   ctxSideMats.forEach((m) => (m.emissiveIntensity = p.night * 0.95 + p.dusk * 0.25));
   const glow = Math.min(1, p.night + p.dusk * 0.6);
   street.lampMats.forEach((m) => (m.emissiveIntensity = 0.1 + glow * 2.5));
@@ -2300,7 +2367,7 @@ function openView(f, rm, x, z, d) {
   return new THREE.Vector3(Math.sin(best), 0, Math.cos(best));
 }
 // ambienti con un punto di vista scelto a mano: [x, z, sguardo x, sguardo z]; `out` = uscendo a piedi dall'androne, `hall` = entrando dal portone (oltre le ante aperte)
-const VIEWS = { portico: [3.45, 2.95, -1, 0.42], out: [1.7, 3.7, 1, 0.12], hall: [-1.5, 3.7, 0.3, -1], androne: [-1.5, 3.7, 0.3, -1] };
+const VIEWS = { portico: [3.45, 2.95, -1, 0.42], out: [1.7, 3.7, 1, 0.12], hall: [-1.5, 3.7, 0.3, -1], androne: [-1.5, 3.7, 0.3, -1], corridoio: [-4.7, 1.95, -1, -0.7] };
 function showRoom(rm) {
   mode = "room";
   const [x0, z0, x1, z1] = rm.r, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, eyeY = cur.y + 0.1 + 1.6;
@@ -2337,6 +2404,7 @@ function aptFocus(f, hover, sel) {
     const dim = !!focus && L !== focus && mode !== "room";
     f.veils[L].forEach((v) => { v.visible = dim; v.material.opacity = sel ? 0.86 : 0.6; });
     f.veils.core.forEach((v) => { v.visible = !!focus && mode !== "room"; v.material.opacity = sel ? 0.5 : 0.3; });
+    f.neri[L].visible = L === sel && mode !== "room";
     const big = L === focus && mode !== "room";
     // appartamento aperto: niente bordi colorati e pavimenti al colore reale
     f.caps[L].forEach((c) => { c.scale.set(1, big ? 2.5 : 1, big ? 1.8 : 1); c.visible = !sel && mode !== "room"; });
@@ -2375,7 +2443,7 @@ const roomCrumb = (rm) => `Grattacielo › ${floorName(cur.i)} › ${rm.apt ? "A
 // stanze raggiungibili da `rm` attraverso una porta
 function roomLinks(rm) {
   const { rooms, doors } = floorPlan(cur.i), out = [], same = (a, b) => Math.abs(a - b) < 0.05;
-  const touch = (r, [x, z, o, , how]) => o === "v" ? (same(r.r[0], x) || same(r.r[2], x) || (how?.tol && Math.abs(r.r[2] - x) < how.tol)) && z > r.r[1] && z < r.r[3] : (same(r.r[1], z) || same(r.r[3], z)) && x > r.r[0] && x < r.r[2];
+  const touch = (r, [x, z, o, , how]) => o === "v" ? (same(r.r[0], x) || same(r.r[2], x) || (how?.tol && Math.min(Math.abs(r.r[2] - x), Math.abs(r.r[0] - x)) < how.tol)) && z > r.r[1] && z < r.r[3] : (same(r.r[1], z) || same(r.r[3], z)) && x > r.r[0] && x < r.r[2];
   for (const d of doors) {
     if ((d[4]?.open && !d[4].link) || !touch(rm, d)) continue; // aperture che non portano in un altro ambiente
     const to = rooms.find((r) => roomKey(r) !== roomKey(rm) && touch(r, d));
@@ -2409,10 +2477,10 @@ function walkTo(lk) {
   const n = lk.o === "v" ? new THREE.Vector3(Math.sign((x0 + x1) / 2 - lk.x), 0, 0) : new THREE.Vector3(0, 0, Math.sign((z0 + z1) / 2 - lk.z));
   const cl = (v, a, b) => Math.min(b - 0.35, Math.max(a + 0.35, v));
   const lift = to.t === "ascensori"; // in cabina: si entra e ci si gira verso le porte
-  const V = VIEWS[to.t === "portico" ? "out" : curRoom?.t === "portico" ? "hall" : to.t], [ex, ez] = lift ? [1.85, lk.z] : V || freeSpot(f, to, cl(lk.x + n.x * 1.4, x0, x1), cl(lk.z + n.z * 1.4, z0, z1), eyeY, n);
+  const V = VIEWS[to.t === "portico" ? "out" : curRoom?.t === "portico" ? "hall" : to.t], [ex, ez] = lift ? [lk.x + n.x * 0.9, lk.z] : V || freeSpot(f, to, cl(lk.x + n.x * 1.4, x0, x1), cl(lk.z + n.z * 1.4, z0, z1), eyeY, n);
   const start = camera.position.clone(); controls.target.copy(start.clone().addScaledVector(controls.target.clone().sub(start).normalize(), 3));
   // sguardo: un po' verso il centro della stanza, così la si vede in diagonale (non dritti contro un mobile)
-  const toC = new THREE.Vector3((x0 + x1) / 2 - ex, 0, (z0 + z1) / 2 - ez), d0 = lift ? new THREE.Vector3(-1, 0, 0) : V ? new THREE.Vector3(V[2], 0, V[3]).normalize() : toC.length() > 0.6 ? n.clone().multiplyScalar(0.45).add(toC.normalize().multiplyScalar(0.55)).normalize() : n.clone(), d = lift || V || to.t === "loggia" ? d0 : openView(f, to, ex, ez, d0);
+  const toC = new THREE.Vector3((x0 + x1) / 2 - ex, 0, (z0 + z1) / 2 - ez), d0 = lift ? new THREE.Vector3(-n.x, 0, 0) : V ? new THREE.Vector3(V[2], 0, V[3]).normalize() : toC.length() > 0.6 ? n.clone().multiplyScalar(0.45).add(toC.normalize().multiplyScalar(0.55)).normalize() : n.clone(), d = lift || V || to.t === "loggia" ? d0 : openView(f, to, ex, ez, d0);
   const D = (k, y) => W(lk.x + n.x * k, y, lk.z + n.z * k), eye = W(ex, eyeY, ez), look = W(ex + d.x * 0.1, eyeY - 0.02, ez + d.z * 0.1);
   const lamp0 = f.lamp.position.clone(), lamp1 = new THREE.Vector3((x0 + x1) / 2, 2.5, (z0 + z1) / 2);
   clearHotspots(); curRoom = to; curApt = to.apt || null;
@@ -2433,7 +2501,7 @@ function elevatorTo(j) {
     cur = nf; curApt = null;
     const cm = nf.ceil.material; nf.ceil.visible = true; cm.opacity = 1; cm.transparent = false; cm.depthWrite = true;
     nf.labels.forEach((l) => (l.visible = false)); aptFocus(nf, null, null);
-    const lift = nf.pick.map((m) => m.userData.room).find((r) => r.t === "ascensori"), [x0, z0, x1, z1] = lift.r;
+    const lift = nf.pick.map((m) => m.userData.room).find((r) => r.t === "ascensori" && r.n === curRoom.n), [x0, z0, x1, z1] = lift.r; // si resta nella stessa cabina
     nf.lamp.position.set((x0 + x1) / 2, 2.5, (z0 + z1) / 2); nf.lamp.intensity = 7; curRoom = lift;
     setCrumb(roomCrumb(lift)); syncUI();
     setTimeout(() => { fadeEl.style.opacity = 0; showHotspots(lift); fading = false; }, 380);
@@ -2481,7 +2549,7 @@ function phoneUI() {
   floorsEl.style.display = (mode === "building" || mode === "plan") && !tourOn ? "flex" : "none";
   const items = [], area = (r) => fmtA((r.r[2] - r.r[0]) * (r.r[3] - r.r[1])) + " m²";
   if (!tourOn && mode === "plan" && cur.i > 0) for (const L of "ABCD") { const s = cur.i === SALE.floor && L === SALE.apt; items.push([`App. ${L}`, s ? "da visitare" : "", () => showApt(L), s]); }
-  if (!tourOn && (mode === "apt" || (mode === "plan" && cur.i === 0))) for (const m of cur.pick) { const r = m.userData.room; if (mode === "plan" || r.apt === curApt) items.push([r.n, area(r), () => showRoom(r)]); }
+  if (!tourOn && (mode === "apt" || (mode === "plan" && cur.i === 0))) for (const r of new Set(cur.pick.map((m) => m.userData.room))) { if (mode === "plan" || r.apt === curApt) items.push([r.n, area(r), () => showRoom(r)]); }
   if (!tourOn && mode === "room") for (const { userData: { link: l } } of hotspots) items.push([l.lift !== undefined ? (l.lift > cur.i ? "↑ " : "↓ ") + floorName(l.lift) : "→ " + (l.to.apt && l.to.apt !== curRoom.apt ? `Appartamento ${l.to.apt}` : l.to.n), "", () => go(l)]);
   dock.replaceChildren(...items.map(([t, sub, fn, sale]) => { const b = document.createElement("button"); b.innerHTML = t + (sub ? `<small>${sub}</small>` : ""); b.classList.toggle("sale", !!sale); b.onclick = () => later(fn); return b; }));
   dock.classList.toggle("wait", mode === "room" && !items.length); dock.style.display = items.length || mode === "room" ? "flex" : "none"; dock.scrollLeft = 0;
@@ -2615,7 +2683,7 @@ const insideFiles = []; // gli arredi iniziano a scaricarsi appena è arrivato c
     await compileAll([scene], (p) => progress(0.68 + p * 0.22)); await frame();
     // il primo disegno comprende anche ciò che ora non è inquadrato: così non si carica nulla a metà del volo
     const all = []; scene.traverse((o) => o.frustumCulled && (o.isMesh || o.isSprite) && all.push(o)); all.forEach((o) => (o.frustumCulled = false)); street.railLod?.(99);
-    draw(0); progress(0.96); await frame(); street.railLod?.(0); draw(0); all.forEach((o) => (o.frustumCulled = true)); // primo disegno (caricamento nella scheda grafica) dietro la schermata
+    draw(0); progress(0.96); await frame(); street.railLod?.(0); grate[0].vera.visible = true; draw(0); all.forEach((o) => (o.frustumCulled = true)); // primo disegno (caricamento nella scheda grafica) dietro la schermata
   });
   progress(1); await frame(); live = true; clock.getDelta(); syncUI(); runIntro(); slice = performance.now(); SLICE = 5;
   const el = document.getElementById("loading"); el.classList.add("via"); setTimeout(() => el.remove(), 550);
@@ -2696,6 +2764,7 @@ renderer.setAnimationLoop(() => {
   // durante un volo la camera segue solo il percorso: i limiti di OrbitControls (distanza min/max) la deformerebbero
   if (tween) camera.lookAt(controls.target); else controls.update();
   if (street.railLod) street.railLod(camera.position.length());
+  grataLod();
   if (cur?.above) cur.above.visible = cur.ceil.visible && cur.ceil.material.opacity > 0.02; // scala oltre il soffitto: solo da dentro
   const near = nearFor(camera.position.distanceTo(controls.target)); if (Math.abs(near - camera.near) > camera.near * 0.02) { camera.near = near; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
