@@ -714,7 +714,7 @@ function groundBase() {
   barRail(B, 2.95, ex1, ez1 - 0.05, G0, G0); barRail(B, ex1, ex1 + 5 * tr + 0.08, ez1 - 0.05, G0, PODIUM, [], [1]); // l'ultimo montante sta davanti al gradino, a terra
   box(1.2, 0.012, 1.5, M(0x1f4a33, { roughness: 1 }), ex1 + 5 * tr + 0.75, PODIUM, zc, B); // tappeto verde
   // parete a sinistra del portone: travertino sotto, grigio sopra, targhe senza scritte, volantini, bacheca e citofono
-  const pw = 2.14, pcx = 0.76 + pw / 2, wz = ez1 + 0.06; box(pw, H0 - G0, 0.12, grey, pcx, G0, wz, B); box(pw, 1.1, 0.02, stone, pcx, G0, ez1 - 0.008, B); box(0.02, H0 - G0, 0.6, grey, 0.775, G0, 4.8, B); box(0.02, 1.1, 0.54, stone, 0.79, G0, 4.8, B);
+  const pw = 2.14, pcx = 0.76 + pw / 2, wz = ez1 + 0.06; box(pw, H0 - G0, 0.12, grey, pcx, G0, wz, B); box(pw, 1.1, 0.02, stone, pcx, G0, ez1 - 0.008, B); box(0.02, H0 - G0, 0.6, grey, 0.775, G0, 4.8, B); box(0.02, 1.1, 0.606, stone, 0.79, G0, 4.8, B); /* 3 mm oltre il muro grigio: più stretta, ne lasciava una striscia chiara accanto al portone */
   const plate = (w, h, x, y, m, d = 0.02) => box(w, h, d, m, x, G0 + y, ez1 - d / 2, B), paper = M(0xf0eee6), wood = M(0x9a7146);
   plate(0.3, 0.3, 2.62, 1.75, LOOK.steel); plate(0.32, 0.38, 2.15, 1.7, LOOK.steel); 
   const viti = (w, h, x, y, d) => { for (const i of [-1, 1]) for (const j of [0.025, h - 0.025]) vite(0.009, nero, x + i * (w / 2 - 0.025), G0 + y + j, ez1 - d, B); }; viti(0.3, 0.3, 2.62, 1.75, 0.02); viti(0.32, 0.38, 2.15, 1.7, 0.02);
@@ -757,7 +757,7 @@ for (let i = 0; i < FLOORS; i++) {
   const body = W.mesh(bodyMat, shell); body.userData.floor = i; K.mesh(mats.est, shell); A.mesh(mats.foglie, shell); V.mesh(mats.parapetto, shell, false); Q.mesh(mats.grata, shell); for (const [m, k] of vetri) k.mesh(m, shell, false); shell.children.forEach((o) => (o.position.y = y));
   const hit = new THREE.Mesh(estVolume ||= extrudeFoot(h), new THREE.MeshBasicMaterial()); hit.position.y = y; hit.visible = false; hit.userData.floor = i; shell.add(hit); // per il mouse
   if (i === 1) { // marcapiano sopra il portico: il primo piano sporge sul piano terra arretrato
-    const sotto = texPortico.clone(); sotto.repeat.set(0.1, 0.1); const band = new THREE.Mesh(extrudeFoot(0.5), [M(0xf1ede4, { map: sotto }), mats.white]); band.scale.set(1.012, 1, 1.016); band.position.y = y - 0.12; band.castShadow = true; shell.add(band);
+    const sotto = texPortico.clone(); sotto.repeat.set(0.1, 0.1); const band = new THREE.Mesh(extrudeFoot(0.5), [M(0xf1ede4, { map: sotto, shadowSide: THREE.DoubleSide }), mats.white]); /* anche la faccia di sopra fa ombra: altrimenti il sole filtra a dentini in cima ai muri */ band.scale.set(1.012, 1, 1.016); band.position.y = y - 0.12; band.castShadow = true; shell.add(band);
   }
   shell.traverse((o) => { if (o.isMesh && !o.material.transparent) o.renderOrder = -0.01 * (i + 1); }); // i piani alti per primi: coprono quelli sotto, che così non costano. Solo sui pezzi, mai sul gruppo: un gruppo con ordine negativo passa prima di tutto il resto e le strade gli finiscono sopra
   T.add(shell);
@@ -1739,7 +1739,7 @@ function comDoor(G, x, z, s, { wood, frame }) {
 function coreTemplate() {
   if (CORE_TEMPLATE) return CORE_TEMPLATE;
   const G = new THREE.Group();
-  const pink = stairMats().wall, green = M(0x3f7a5c, { roughness: 0.75, bumpMap: BUMP.plaster, bumpScale: 1.5 }), edge = M(0x9b8a70, { roughness: 0.7 }), wood = M(0x4a1c16, { roughness: 0.32 }), frame = M(0x5b3424, { roughness: 0.42 }), N1 = 4.5;
+  const pink = stairMats().wall, green = M(0x3f7a5c, { roughness: 0.75, bumpMap: BUMP.plaster, bumpScale: 1.5 }), edge = M(0x9b8a70, { roughness: 0.7 }), wood = M(0x4a1c16, { roughness: 0.62 }), frame = M(0x5b3424, { roughness: 0.62 }) /* satinati: lucidi, gli spigoli dei riquadri facevano righe chiare tratteggiate */, N1 = 4.5;
   liftCabin(G);
   // pareti rosa (dal battiscopa in su), con i vuoti delle porte e della nicchia
   const Y = 0.185, right = FRONT.filter((d) => d[2] < 0).map((d) => [d[1], 1.06, 2.15]), left = FRONT.filter((d) => d[2] > 0).map((d) => [d[1], 1.06, 2.15]);
