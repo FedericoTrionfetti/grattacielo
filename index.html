@@ -2390,12 +2390,14 @@ function showRoom(rm) {
   const tc = [ahead, aheadEye];  f.ceil.visible = true; ceilM.transparent = true; ceilM.depthWrite = false; ceilM.opacity = 0; f.lamp.intensity = 0;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   curRoom = rm;
-  flyTo(eye, look, 2.3, () => { ceilM.opacity = 1; ceilM.transparent = false; ceilM.depthWrite = true; setControls("room"); showHotspots(rm); }, roomFov(), {
+  // le altre case restano sbiadite (e i muri neri) per tutta la discesa: si spengono solo quando il soffitto le copre
+  let velate = !!curApt; const svela = () => { if (velate) { velate = false; aptFocus(f, null, null); } };
+  flyTo(eye, look, 2.3, () => { svela(); ceilM.opacity = 1; ceilM.transparent = false; ceilM.depthWrite = true; setControls("room"); showHotspots(rm); }, roomFov(), {
     pc, tc, easing: easeSine,
-    onUpdate: (e) => { const o = ceilFade(f); if (!ceilM.opacity !== !o) shadowDirty = true; ceilM.opacity = o; f.lamp.intensity = 7 * sm(0.5, 1, e); }, // col soffitto il sole entra solo dalle finestre: ombre da rifare
+    onUpdate: (e) => { const o = ceilFade(f); if (!ceilM.opacity !== !o) shadowDirty = true; ceilM.opacity = o; if (o >= 1) svela(); f.lamp.intensity = 7 * sm(0.5, 1, e); }, // col soffitto il sole entra solo dalle finestre: ombre da rifare
   });
   setCrumb(roomCrumb(rm));
-  aptFocus(cur, null, null);
+  if (!velate) aptFocus(cur, null, null);
   setHint("Trascina per guardarti intorno · frecce per cambiare stanza");
   syncUI();
 }
